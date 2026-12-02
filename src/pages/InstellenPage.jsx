@@ -1,14 +1,21 @@
-/** Getoond zolang de Firebase-omgevingsvariabelen nog ontbreken. */
+import TaalKnop from '../components/TaalKnop'
+import { useTaal } from '../context/TaalContext'
+
+/** Getoond zolang de Supabase-omgevingsvariabelen nog ontbreken. */
 export default function InstellenPage() {
+  const { t } = useTaal()
+
   return (
     <div className="midden">
-      <div>
-        <h1>Bijna klaar</h1>
-        <p className="uitleg">
-          Vonkenboek mist nog de verbinding met Firebase. Maak een <code>.env</code> aan (kopie van{' '}
-          <code>.env.example</code>) met de gegevens uit <em>Project settings → Your apps</em>:
+      <div className="paneel">
+        <h1 className="hero-titel">
+          <span>{t('instellen.kop1')}</span>
+          <span className="vaag">{t('instellen.kop2')}</span>
+        </h1>
+        <p className="uitleg" style={{ marginTop: '0.75rem' }}>
+          {t('instellen.uitleg')}
         </p>
-        <pre className="veld" style={{ overflowX: 'auto', fontSize: '0.8rem' }}>
+        <pre className="veld" style={{ overflowX: 'auto', fontSize: '0.7rem' }}>
           <code>
             VITE_FIREBASE_API_KEY=…{'\n'}
             VITE_FIREBASE_AUTH_DOMAIN=…{'\n'}
@@ -18,10 +25,11 @@ export default function InstellenPage() {
             VITE_FIREBASE_APP_ID=…
           </code>
         </pre>
-        <p className="uitleg">
-          Op Netlify zet je dezelfde variabelen bij <em>Site configuration → Environment variables</em>.
-          Zie de README voor de volledige stappen.
-        </p>
+        <p className="uitleg">{t('instellen.netlify')}</p>
+
+        <div className="paneel-voet">
+          <TaalKnop />
+        </div>
       </div>
     </div>
   )

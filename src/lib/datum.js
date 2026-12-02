@@ -1,6 +1,19 @@
-const relatief = new Intl.RelativeTimeFormat('nl', { numeric: 'auto' })
-const volledig = new Intl.DateTimeFormat('nl-NL', { dateStyle: 'long', timeStyle: 'short' })
-const kort = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short' })
+import { LOCALES } from './teksten'
+
+// Formatters zijn niet gratis, dus we maken er per taal één en hergebruiken die.
+const onthouden = new Map()
+
+function formatters(taal) {
+  if (!onthouden.has(taal)) {
+    const locale = LOCALES[taal] ?? LOCALES.nl
+    onthouden.set(taal, {
+      relatief: new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }),
+      volledig: new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }),
+      kort: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }),
+    })
+  }
+  return onthouden.get(taal)
+}
 
 const EENHEDEN = [
   ['year', 1000 * 60 * 60 * 24 * 365],
@@ -12,8 +25,8 @@ const EENHEDEN = [
 ]
 
 /**
- * Firestore geeft een Timestamp terug, maar een document dat net geschreven is
- * heeft nog `null` staan tot de server hem bevestigt. Daarom accepteren we
+ * Firestore geeft een Timestamp terug, maar een document dat zojuist geschreven
+ * is heeft nog `null` staan tot de server bevestigt. Daarom accepteren we
  * Timestamp, Date, ISO-tekst en niets — dat laatste betekent: zojuist.
  */
 export function naarDatum(waarde) {
@@ -24,27 +37,30 @@ export function naarDatum(waarde) {
   return Number.isNaN(datum.getTime()) ? null : datum
 }
 
-export function sindsdien(waarde) {
+/** Voor het dateTime-attribuut van <time>; leeg als de server nog niets wist. */
+export const naarIso = (waarde) => naarDatum(waarde)?.toISOString() ?? undefined
+
+export function sindsdien(waarde, taal = 'nl') {
+  const { relatief } = formatters(taal)
   const datum = naarDatum(waarde)
-  if (!datum) return 'zojuist'
+  const zojuistNu = taal === 'en' ? 'just now' : 'zojuist'
+  if (!datum) return zojuistNu
   const verschil = datum.getTime() - Date.now()
   const absoluut = Math.abs(verschil)
-  if (absoluut < 1000 * 60) return 'zojuist'
+  const zojuist = taal === 'en' ? 'just now' : 'zojuist'
+  if (absoluut < 1000 * 60) return zojuist
   for (const [eenheid, ms] of EENHEDEN) {
     if (absoluut >= ms) return relatief.format(Math.round(verschil / ms), eenheid)
   }
-  return 'zojuist'
+  return zojuist
 }
 
-export function volledigeDatum(waarde) {
+export const volledigeDatum = (waarde, taal = 'nl') => {
   const datum = naarDatum(waarde)
-  return datum ? volledig.format(datum) : 'nog niet bevestigd'
+  return datum ? formatters(taal).volledig.format(datum) : ''
 }
 
-export function korteDatum(waarde) {
+export const korteDatum = (waarde, taal = 'nl') => {
   const datum = naarDatum(waarde)
-  return datum ? kort.format(datum) : ''
+  return datum ? formatters(taal).kort.format(datum) : ''
 }
-
-/** Voor het dateTime-attribuut van <time>; leeg als de server nog niets wist. */
-export const naarIso = (waarde) => naarDatum(waarde)?.toISOString() ?? undefined

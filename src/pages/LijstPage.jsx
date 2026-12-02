@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import IdeeKaart from '../components/IdeeKaart'
+import { useTaal } from '../context/TaalContext'
 import { STATUSSEN, TYPES } from '../lib/constanten'
 import { haalIdeeen } from '../lib/ideeen'
 
 export default function LijstPage() {
+  const { t } = useTaal()
   const [type, setType] = useState('alle')
   const [status, setStatus] = useState('alle')
   const [ideeen, setIdeeen] = useState([])
@@ -28,54 +30,62 @@ export default function LijstPage() {
 
   return (
     <>
-      <div className="kop">
-        <div>
-          <h1>Ideeën</h1>
-          <p>
-            {bezig ? 'Laden…' : `${ideeen.length} ${ideeen.length === 1 ? 'idee' : 'ideeën'}`}
-          </p>
+      <header className="hero">
+        <h1 className="hero-titel">
+          <span>{t('lijst.kop1')}</span>
+          <span className="vaag">{t('lijst.kop2')}</span>
+        </h1>
+        <div className="teller">
+          <span className="teller-getal">{bezig ? '··' : String(ideeen.length).padStart(2, '0')}</span>
+          <span className="stempel">{t('lijst.eenheid')}</span>
         </div>
-      </div>
+      </header>
 
       <div className="filters">
-        <div className="chips" role="group" aria-label="Filter op type">
-          <button className="chip" aria-pressed={type === 'alle'} onClick={() => setType('alle')}>
-            Alle types
-          </button>
-          {TYPES.map((t) => (
-            <button
-              key={t.waarde}
-              className="chip"
-              aria-pressed={type === t.waarde}
-              onClick={() => setType(t.waarde)}
-            >
-              {t.emoji} {t.label}
+        <div className="filterrij">
+          <span className="stempel">{t('filter.type')}</span>
+          <div className="chips" role="group" aria-label={t('filter.type')}>
+            <button className="chip" aria-pressed={type === 'alle'} onClick={() => setType('alle')}>
+              {t('filter.alle')}
             </button>
-          ))}
+            {TYPES.map((s) => (
+              <button
+                key={s.waarde}
+                className="chip"
+                aria-pressed={type === s.waarde}
+                onClick={() => setType(s.waarde)}
+              >
+                {t(`type.${s.waarde}`)}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="chips" role="group" aria-label="Filter op status">
-          <button className="chip" aria-pressed={status === 'alle'} onClick={() => setStatus('alle')}>
-            Actief
-          </button>
-          {STATUSSEN.map((s) => (
-            <button
-              key={s.waarde}
-              className="chip"
-              aria-pressed={status === s.waarde}
-              onClick={() => setStatus(s.waarde)}
-            >
-              {s.label}
+        <div className="filterrij">
+          <span className="stempel">{t('filter.status')}</span>
+          <div className="chips" role="group" aria-label={t('filter.status')}>
+            <button className="chip" aria-pressed={status === 'alle'} onClick={() => setStatus('alle')}>
+              {t('filter.actief')}
             </button>
-          ))}
+            {STATUSSEN.map((s) => (
+              <button
+                key={s}
+                className="chip"
+                aria-pressed={status === s}
+                onClick={() => setStatus(s)}
+              >
+                {t(`status.${s}`)}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {fout && <p className="fout">{fout}</p>}
-      {!bezig && ideeen.length === 0 && !fout && <p className="leeg">Geen ideeën met dit filter.</p>}
+      {!bezig && ideeen.length === 0 && !fout && <p className="leeg">{t('lijst.leeg')}</p>}
 
       <ul className="lijst">
-        {ideeen.map((idee) => (
-          <IdeeKaart key={idee.id} idee={idee} />
+        {ideeen.map((idee, i) => (
+          <IdeeKaart key={idee.id} idee={idee} index={i + 1} />
         ))}
       </ul>
     </>

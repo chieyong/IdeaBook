@@ -13,17 +13,17 @@ const AuthContext = createContext(null)
 // Firebase stuurt je terug met de inloglink in de URL, maar niet met je
 // e-mailadres erin. Dat bewaren we zelf even, zodat inloggen op hetzelfde
 // apparaat zonder extra vragen doorloopt.
-const EMAIL_SLEUTEL = 'vonkenboek:inlog-email'
+const EMAIL_SLEUTEL = 'sparkbook:inlog-email'
 
-const onthoudEmail = (email) => {
+function onthoudEmail(email) {
   try {
     window.localStorage.setItem(EMAIL_SLEUTEL, email)
   } catch {
-    // Privémodus of geblokkeerde opslag: dan vragen we het adres straks opnieuw.
+    // Privemodus of geblokkeerde opslag: dan vragen we het adres straks opnieuw.
   }
 }
 
-const neemEmail = () => {
+function neemEmail() {
   try {
     return window.localStorage.getItem(EMAIL_SLEUTEL)
   } finally {
@@ -48,23 +48,10 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!isGeconfigureerd) return
-    const stop = onAuthStateChanged(auth, (nieuweGebruiker) => {
+    return onAuthStateChanged(auth, (nieuweGebruiker) => {
       setGebruiker(nieuweGebruiker)
       setBezig(false)
     })
-    return stop
-  }, [])
-
-  // Terugkomen via de inloglink in de mail.
-  useEffect(() => {
-    if (!isGeconfigureerd || !isSignInWithEmailLink(auth, window.location.href)) return
-    const email = neemEmail()
-    if (!email) {
-      setEmailNodig(true)
-      setVoltooitLink(false)
-      return
-    }
-    voltooiInlog(email)
   }, [])
 
   async function voltooiInlog(email) {
@@ -82,6 +69,18 @@ export function AuthProvider({ children }) {
       setVoltooitLink(false)
     }
   }
+
+  // Terugkomen via de inloglink in de mail.
+  useEffect(() => {
+    if (!isGeconfigureerd || !isSignInWithEmailLink(auth, window.location.href)) return
+    const email = neemEmail()
+    if (!email) {
+      setEmailNodig(true)
+      setVoltooitLink(false)
+      return
+    }
+    voltooiInlog(email)
+  }, [])
 
   const waarde = useMemo(
     () => ({

@@ -7,7 +7,11 @@ const AUTH = 'http://127.0.0.1:9099'
 const chrome = execSync("find /opt/pw-browsers -maxdepth 3 -name chrome -type f").toString().trim().split('\n')[0]
 
 const browser = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] })
-const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
+const context = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 2,
+  locale: 'nl-NL',
+})
 const page = await context.newPage()
 const fouten = []
 page.on('console', (m) => m.type() === 'error' && fouten.push(m.text()))
@@ -33,7 +37,18 @@ const wachtTot = async (locator, tekst, wat) => {
     throw new Error(`${wat}: "${tekst}" verscheen niet. Scherm: ${zichtbaar}`)
   }
 }
-const staatIn = async (locator, tekst) => (await locator.innerText()).includes(tekst)
+// De vormgeving zet titels in hoofdletters, en innerText geeft de weergegeven
+// tekst terug. Daarom vergelijken we hoofdletterongevoelig.
+const staatIn = async (locator, tekst) =>
+  (await locator.innerText()).toLowerCase().includes(tekst.toLowerCase())
+// Na het vangen maakt de kaart zichzelf leeg. Typ je daarvoor al verder, dan
+// wist die opschoning je tekst weer — wachten tot het veld leeg is.
+const wachtTotLeeg = () =>
+  page.waitForFunction(
+    () => document.querySelector('[aria-label="Nieuw idee"]')?.value === '',
+    null,
+    { timeout: 12000 },
+  )
 
 console.log('\nInloggen met een e-maillink:')
 await page.goto(APP, { waitUntil: 'domcontentloaded' })
@@ -52,7 +67,7 @@ await proef('emulator heeft een inloglink gegenereerd', () => { if (!oobCode) th
 await page.goto(`${APP}/?apiKey=fake-api-key&oobCode=${encodeURIComponent(oobCode)}&mode=signIn&lang=nl`,
   { waitUntil: 'domcontentloaded' })
 await proef('ingelogd en op het vangscherm', async () => {
-  await page.waitForSelector('[aria-label="Titel van je idee"]', { timeout: 15000 })
+  await page.waitForSelector('[aria-label="Nieuw idee"]', { timeout: 15000 })
 })
 await proef('de inloggegevens staan niet meer in de adresbalk', async () => {
   gelijk(page.url().includes('oobCode'), false, 'oobCode opgeruimd')
@@ -60,28 +75,30 @@ await proef('de inloggegevens staan niet meer in de adresbalk', async () => {
 
 console.log('\nVangen:')
 await proef('idee vangen met de Vang-knop', async () => {
-  await page.fill('[aria-label="Titel van je idee"]', 'App die je dromen ondertitelt')
-  await page.fill('[aria-label="Eén zin erbij, optioneel"]', 'Begint als grap maar blijft hangen.')
-  await page.getByRole('button', { name: /📱 App/ }).click()
-  await page.getByRole('button', { name: 'Vang' }).click()
+  await page.fill('[aria-label="Nieuw idee"]', 'App die je dromen ondertitelt')
+  await page.fill('[aria-label="Eén zin erbij (optioneel)"]', 'Begint als grap maar blijft hangen.')
+  await page.getByRole('button', { name: 'App', exact: true }).click()
+  await page.getByRole('button', { name: /Vang/ }).click()
   await wachtTot(lijst(), 'App die je dromen ondertitelt', 'inbox')
+  await wachtTotLeeg()
 })
 await proef('type valt daarna terug op overig', async () => {
-  gelijk(await page.getByRole('button', { name: /✳️ Overig/ }).getAttribute('aria-pressed'), 'true', 'Overig actief')
+  gelijk(await page.getByRole('button', { name: 'Overig', exact: true }).getAttribute('aria-pressed'), 'true', 'Overig actief')
 })
 await proef('Enter bewaart ook na het kiezen van een type', async () => {
   // Dit faalde eerder: de focus bleef op de chip-knop staan.
-  await page.fill('[aria-label="Titel van je idee"]', 'Korte film over een verhuizende vuurtoren')
-  await page.getByRole('button', { name: /🎬 Film/ }).click()
+  await page.fill('[aria-label="Nieuw idee"]', 'Korte film over een verhuizende vuurtoren')
+  await page.getByRole('button', { name: 'Film', exact: true }).click()
   await page.keyboard.press('Enter')
   await wachtTot(lijst(), 'Korte film over een verhuizende vuurtoren', 'inbox')
+  await wachtTotLeeg()
 })
 
 console.log('\nZoeken en toevoegen aan bestaand idee:')
 await proef('zoeken vindt op een deel van de titel', async () => {
-  await page.getByRole('button', { name: 'Toevoegen aan bestaand idee' }).click()
-  await page.fill('[aria-label="Tekst van je fragment"]', 'Misschien alleen audio opnemen')
-  await page.fill('[aria-label="Zoek een bestaand idee"]', 'dromen')
+  await page.getByRole('button', { name: 'Bestaand idee' }).click()
+  await page.fill('[aria-label="Bestaand idee"]', 'Misschien alleen audio opnemen')
+  await page.fill('[aria-label="Zoeken"]', 'dromen')
   await page.locator('.zoekresultaat').first().waitFor({ timeout: 12000 })
   gelijk(await staatIn(page.locator('.zoekresultaten'), 'App die je dromen ondertitelt'), true, 'resultaat')
   gelijk(await staatIn(page.locator('.zoekresultaten'), 'vuurtoren'), false, 'alleen de match')
@@ -100,19 +117,19 @@ await proef('lijst toont beide ideeën', async () => {
   gelijk(await page.locator('.idee-kaart').count(), 2, 'aantal kaarten')
 })
 await proef('filteren op film laat alleen de film over', async () => {
-  await page.getByRole('button', { name: /🎬 Film/ }).click()
+  await page.getByRole('button', { name: 'Film', exact: true }).click()
   await page.waitForFunction(() => document.querySelectorAll('.idee-kaart').length === 1, null, { timeout: 12000 })
   gelijk(await staatIn(lijst(), 'Korte film over een verhuizende vuurtoren'), true, 'de film')
   gelijk(await staatIn(lijst(), 'App die je dromen'), false, 'de app niet')
 })
 await proef('filteren op project laat niets over', async () => {
-  await page.getByRole('button', { name: /🔧 Project/ }).click()
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
   await page.locator('.leeg').waitFor({ timeout: 12000 })
 })
 
 console.log('\nDetail en tijdlijn:')
 await proef('tijdlijn toont beide fragmenten op volgorde', async () => {
-  await page.getByRole('button', { name: 'Alle types' }).click()
+  await page.getByRole('button', { name: 'Alle', exact: true }).first().click()
   await wachtTot(lijst(), 'App die je dromen ondertitelt', 'lijst')
   await page.locator('.idee-kaart').filter({ hasText: 'dromen' }).click()
   await tijdlijn().waitFor({ timeout: 12000 })
@@ -123,7 +140,7 @@ await proef('tijdlijn toont beide fragmenten op volgorde', async () => {
 })
 await proef('fragment toevoegen vanaf de detailpagina', async () => {
   await page.fill('[aria-label="Nieuw fragment"]', 'Derde gedachte: https://example.com/slaap')
-  await page.getByRole('button', { name: 'Toevoegen' }).click()
+  await page.getByRole('button', { name: /Voeg toe/ }).click()
   await wachtTot(tijdlijn(), 'Derde gedachte', 'tijdlijn')
   const keren = (await tijdlijn().innerText()).split('https://example.com/slaap').length - 1
   gelijk(keren, 1, 'URL staat precies een keer (geen dubbele link)')
@@ -160,9 +177,16 @@ await proef('herladen houdt je ingelogd en toont de data', async () => {
   await page.goto(APP, { waitUntil: 'domcontentloaded' })
   await wachtTot(lijst(), 'App die je dromen ondertitelt', 'inbox')
 })
-await proef('uitloggen brengt je terug naar het loginscherm', async () => {
-  await page.getByRole('button', { name: 'uitloggen' }).click()
+await proef('uitloggen via de accountpagina', async () => {
+  await page.goto(APP + '/account', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: /Uitloggen/i }).click()
   await page.getByRole('button', { name: /inloglink/i }).waitFor({ timeout: 12000 })
+})
+await proef('de taalschakelaar zet de app op Engels', async () => {
+  await page.goto(APP, { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: /inloglink/i }).waitFor({ timeout: 12000 })
+  await page.locator('.taalknop button').last().click()
+  await page.getByRole('button', { name: /Email me a link/i }).waitFor({ timeout: 12000 })
 })
 
 console.log(`\n${geslaagd} proeven geslaagd${process.exitCode ? ' — er zijn fouten' : ''}`)

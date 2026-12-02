@@ -3,14 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#faf9f7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)" />
-    <meta name="description" content="Vonkenboek — vang je ideeën binnen vijf seconden, orden ze later." />
+    <meta name="theme-color" content="#e7e2d5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#131312" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="SparkBook — vang je ideeën binnen vijf seconden, orden ze later." />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Vonkenboek" />
-    <title>Vonkenboek</title>
+    <meta name="apple-mobile-web-app-title" content="SparkBook" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/martian-mono-latin.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2" crossorigin />
+    <script>
+      // Vóór de eerste verf, anders flitst het systeemthema door bij wie in de
+      // app licht of donker heeft afgedwongen. Sleutel gelijkhouden met
+      // src/context/ThemaContext.jsx.
+      try {
+        var gekozen = localStorage.getItem('sparkbook.thema')
+        if (gekozen === 'licht' || gekozen === 'donker') {
+          document.documentElement.setAttribute('data-thema', gekozen)
+        }
+      } catch (e) {
+        /* Geblokkeerde opslag: dan volgt de app gewoon het systeem. */
+      }
+    </script>
+    <title>SparkBook</title>
   </head>
   <body>
     <div id="root"></div>

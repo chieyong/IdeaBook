@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import GroeiVeld from './GroeiVeld'
 import TypeChips from './TypeChips'
-import { typeEmoji, typeLabel } from '../lib/constanten'
+import { useTaal } from '../context/TaalContext'
+import { typeCode } from '../lib/constanten'
 import { vangIdee, voegFragmentToe, zoekIdeeen } from '../lib/ideeen'
 
 /**
@@ -10,6 +11,7 @@ import { vangIdee, voegFragmentToe, zoekIdeeen } from '../lib/ideeen'
  * genoeg, al het andere is optioneel en met één tik te doen.
  */
 export default function VangenKaart({ onOpgeslagen }) {
+  const { t } = useTaal()
   const [modus, setModus] = useState('nieuw')
   const [tekst, setTekst] = useState('')
   const [zin, setZin] = useState('')
@@ -33,7 +35,7 @@ export default function VangenKaart({ onOpgeslagen }) {
   useEffect(() => {
     if (isNieuw || !zoekterm.trim()) {
       setResultaten([])
-      return
+      return undefined
     }
     setZoekt(true)
     const timer = setTimeout(async () => {
@@ -64,7 +66,7 @@ export default function VangenKaart({ onOpgeslagen }) {
     setFout(null)
     try {
       const idee = await vangIdee({ titel: tekst, eersteZin: zin, type })
-      setGelukt({ tekst: 'Gevangen:', idee })
+      setGelukt({ tekst: t('kaart.gevangen'), idee })
       leegmaken()
       onOpgeslagen?.()
     } catch (error) {
@@ -81,7 +83,7 @@ export default function VangenKaart({ onOpgeslagen }) {
     setFout(null)
     try {
       if (inhoud) await voegFragmentToe({ ideaId: idee.id, inhoud })
-      setGelukt({ tekst: inhoud ? 'Toegevoegd aan' : 'Geopend:', idee })
+      setGelukt({ tekst: inhoud ? t('kaart.toegevoegd') : t('kaart.geopend'), idee })
       leegmaken()
       onOpgeslagen?.()
     } catch (error) {
@@ -106,6 +108,11 @@ export default function VangenKaart({ onOpgeslagen }) {
 
   return (
     <div className="vangen">
+      <div className="vangen-kop">
+        <span className="stempel">{isNieuw ? t('kaart.nieuw') : t('kaart.bestaand')}</span>
+        <span className="stempel vangen-rec">{t('kaart.rec')}</span>
+      </div>
+
       <GroeiVeld
         veldRef={tekstRef}
         className="vangen-titel"
@@ -115,8 +122,8 @@ export default function VangenKaart({ onOpgeslagen }) {
           setGelukt(null)
         }}
         onKeyDown={bijToets}
-        placeholder={isNieuw ? 'Wat schiet je te binnen?' : 'Wat wil je toevoegen?'}
-        aria-label={isNieuw ? 'Titel van je idee' : 'Tekst van je fragment'}
+        placeholder={isNieuw ? t('kaart.titelNieuw') : t('kaart.titelBestaand')}
+        aria-label={isNieuw ? t('kaart.nieuw') : t('kaart.bestaand')}
         enterKeyHint="done"
         autoComplete="off"
       />
@@ -133,10 +140,11 @@ export default function VangenKaart({ onOpgeslagen }) {
                 bewaarNieuw()
               }
             }}
-            placeholder="Eén zin erbij (optioneel)"
-            aria-label="Eén zin erbij, optioneel"
+            placeholder={t('kaart.zin')}
+            aria-label={t('kaart.zin')}
           />
           <div className="vangen-voet">
+            <span className="stempel vangen-veldnaam">{t('kaart.type')}</span>
             <TypeChips
               waarde={type}
               onKies={(gekozen) => {
@@ -148,20 +156,26 @@ export default function VangenKaart({ onOpgeslagen }) {
             />
           </div>
           <div className="vangen-actie">
-            <span className="hint">Enter bewaart meteen.</span>
-            <button className="knop" type="button" onClick={bewaarNieuw} disabled={!tekst.trim() || bezig}>
-              {bezig ? '…' : 'Vang'}
+            <span className="hint">{t('kaart.enter')}</span>
+            <button
+              className="knop knop-rond"
+              type="button"
+              onClick={bewaarNieuw}
+              disabled={!tekst.trim() || bezig}
+            >
+              {bezig ? '…' : t('kaart.vang')}
             </button>
           </div>
         </>
       ) : (
         <div className="vangen-voet">
+          <span className="stempel vangen-veldnaam">{t('kaart.zoeken')}</span>
           <input
             className="veld"
             value={zoekterm}
             onChange={(event) => setZoekterm(event.target.value)}
-            placeholder="Zoek een bestaand idee op titel…"
-            aria-label="Zoek een bestaand idee"
+            placeholder={t('kaart.zoekPlaceholder')}
+            aria-label={t('kaart.zoeken')}
             autoComplete="off"
           />
           {zoekterm.trim() && (
@@ -169,16 +183,14 @@ export default function VangenKaart({ onOpgeslagen }) {
               {resultaten.map((idee) => (
                 <li key={idee.id}>
                   <button className="zoekresultaat" type="button" onClick={() => bewaarBijBestaand(idee)}>
-                    <span aria-hidden="true">{typeEmoji(idee.type)}</span>
-                    <span>
-                      {idee.titel}
-                      <br />
-                      <span className="hint">{typeLabel(idee.type)}</span>
+                    <span className="idee-index" aria-hidden="true">
+                      {typeCode(idee.type)}
                     </span>
+                    <span>{idee.titel}</span>
                   </button>
                 </li>
               ))}
-              {!zoekt && resultaten.length === 0 && <li className="hint">Niets gevonden.</li>}
+              {!zoekt && resultaten.length === 0 && <li className="hint">{t('kaart.nietsGevonden')}</li>}
             </ul>
           )}
         </div>
@@ -186,7 +198,7 @@ export default function VangenKaart({ onOpgeslagen }) {
 
       <div className="vangen-wissel">
         <button className="knop-kaal" type="button" onClick={wissel}>
-          {isNieuw ? 'Toevoegen aan bestaand idee' : 'Toch een nieuw idee'}
+          {isNieuw ? t('kaart.bestaand') : t('kaart.nieuw')}
         </button>
       </div>
 
