@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
 import { statusLabel, typeEmoji, typeLabel } from '../lib/constanten'
-import { sindsdien, volledigeDatum } from '../lib/datum'
+import { naarIso, sindsdien, volledigeDatum } from '../lib/datum'
 import { haalFragmenten, haalIdee, voegFragmentToe } from '../lib/ideeen'
 
 export default function DetailPage() {
   const { id } = useParams()
-  const { userId } = useAuth()
   const [idee, setIdee] = useState(null)
   const [fragmenten, setFragmenten] = useState([])
   const [bezig, setBezig] = useState(true)
@@ -37,7 +35,7 @@ export default function DetailPage() {
     if (!nieuw.trim() || bewaart) return
     setBewaart(true)
     try {
-      const fragment = await voegFragmentToe({ userId, ideaId: id, inhoud: nieuw })
+      const fragment = await voegFragmentToe({ ideaId: id, inhoud: nieuw })
       setFragmenten((vorige) => [...vorige, fragment])
       setNieuw('')
       setFout(null)
@@ -68,7 +66,7 @@ export default function DetailPage() {
               {typeEmoji(idee.type)} {typeLabel(idee.type)}
             </span>
             <span>·</span>
-            <span title={volledigeDatum(idee.created_at)}>gevangen {sindsdien(idee.created_at)}</span>
+            <span title={volledigeDatum(idee.createdAt)}>gevangen {sindsdien(idee.createdAt)}</span>
           </div>
         </div>
       </div>
@@ -106,13 +104,13 @@ export default function DetailPage() {
           <ul className="tijdlijn">
             {fragmenten.map((fragment) => (
               <li key={fragment.id} className="fragment">
-                <time className="fragment-tijd" dateTime={fragment.created_at} title={volledigeDatum(fragment.created_at)}>
-                  {sindsdien(fragment.created_at)}
+                <time className="fragment-tijd" dateTime={naarIso(fragment.createdAt)} title={volledigeDatum(fragment.createdAt)}>
+                  {sindsdien(fragment.createdAt)}
                 </time>
                 {fragment.inhoud && <p className="fragment-inhoud">{fragment.inhoud}</p>}
-                {fragment.afbeelding_url && (
+                {fragment.afbeeldingUrl && (
                   <img
-                    src={fragment.afbeelding_url}
+                    src={fragment.afbeeldingUrl}
                     alt=""
                     style={{ borderRadius: 'var(--radius)', marginTop: '0.5rem', maxWidth: '100%' }}
                   />

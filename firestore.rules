@@ -1,0 +1,81 @@
+rules_version = '2';
+
+// Vonkenboek — Firestore-regels.
+//
+// Deze regels doen twee dingen die in Postgres gescheiden waren: ze vervangen
+// Row Level Security (alleen de eigenaar ziet zijn data) én de CHECK-constraints
+// op de enums en de titel. Firestore kent geen enums, dus wat de database
+// vroeger weigerde, weigeren we hier.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function ingelogd() {
+      return request.auth != null;
+    }
+
+    function isEigenaar(userId) {
+      return ingelogd() && request.auth.uid == userId;
+    }
+
+    function geldigType(type) {
+      return type in ['app', 'film', 'project', 'overig'];
+    }
+
+    function geldigeStatus(status) {
+      return status in ['vonk', 'verkennen', 'uitwerken', 'geparkeerd', 'gedaan', 'kerkhof'];
+    }
+
+    function geldigeInspanning(inspanning) {
+      return inspanning == null || inspanning in ['klein', 'middel', 'groot'];
+    }
+
+    function geldigEnthousiasme(enthousiasme) {
+      return enthousiasme == null || (enthousiasme is int && enthousiasme >= 1 && enthousiasme <= 5);
+    }
+
+    function geldigIdee(data) {
+      return data.titel is string
+        && data.titel.size() > 0
+        && data.titel.size() <= 200
+        && geldigType(data.type)
+        && geldigeStatus(data.status)
+        && geldigeInspanning(data.inspanning)
+        && geldigEnthousiasme(data.enthousiasme)
+        && data.tags is list;
+    }
+
+    match /ideas/{ideaId} {
+      allow read, delete: if isEigenaar(resource.data.userId);
+      allow create: if isEigenaar(request.resource.data.userId)
+                    && geldigIdee(request.resource.data);
+      // De eigenaar mag een idee nooit aan iemand anders overdragen.
+      allow update: if isEigenaar(resource.data.userId)
+                    && request.resource.data.userId == resource.data.userId
+                    && geldigIdee(request.resource.data);
+
+      match /fragments/{fragmentId} {
+        allow read, delete: if isEigenaar(resource.data.userId);
+        allow create: if isEigenaar(request.resource.data.userId)
+                      && (request.resource.data.inhoud is string
+                          || request.resource.data.link is string
+                          || request.resource.data.afbeeldingUrl is string);
+        allow update: if isEigenaar(resource.data.userId)
+                      && request.resource.data.userId == resource.data.userId;
+      }
+    }
+
+    match /ideaLinks/{linkId} {
+      allow read, delete: if isEigenaar(resource.data.userId);
+      allow create: if isEigenaar(request.resource.data.userId)
+                    && request.resource.data.ideaA is string
+                    && request.resource.data.ideaB is string
+                    && request.resource.data.ideaA != request.resource.data.ideaB;
+    }
+
+    // Alles wat hier niet genoemd staat, blijft dicht.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

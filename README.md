@@ -4,7 +4,7 @@ Een persoonlijke app om ideeën vast te leggen: app-ideeën, korte films, projec
 Het uitgangspunt: **vangen moet binnen vijf seconden kunnen, ordenen komt later.**
 Bij het invoeren vraagt de app nooit om structuur.
 
-React + Vite · Supabase (database, magic-link login, storage) · PWA · Netlify.
+React + Vite · Firebase (Firestore, Auth met e-maillink) · PWA · Netlify.
 
 ## Wat er nu in zit (fase 1)
 
@@ -15,6 +15,7 @@ React + Vite · Supabase (database, magic-link login, storage) · PWA · Netlify
 - **Overzicht** — alle ideeën, te filteren op type en status.
 - **Detailpagina** — tijdlijn van losse fragmenten, met een veld om er een bij te zetten.
 - **PWA** — manifest en service worker, dus installeerbaar op je homescreen.
+- **Offline bruikbaar** — Firestore bewaart alles lokaal en synchroniseert later.
 - Licht en donker thema via `prefers-color-scheme`, mobile-first.
 
 Fase 2 (sjablonen, status, tags, scores, matrix) en fase 3 (review, herontdek,
@@ -24,142 +25,121 @@ kerkhof, koppelen) zitten er nog niet in; het datamodel houdt er wel al rekening
 
 ```bash
 npm install
-cp .env.example .env     # vul je Supabase-gegevens in
+cp .env.example .env     # vul je Firebase-gegevens in
 npm run dev
 ```
 
-## Infrastructuur opzetten met de CLI's
+## Wat je in Firebase instelt
 
-Er is een script dat alle stappen achter elkaar doet en voor elke wijziging om
-bevestiging vraagt. Draai het op je eigen machine: `supabase login` en
-`netlify login` openen een browser, dus in een container werken ze niet.
+1. **Project aanmaken** op [console.firebase.google.com](https://console.firebase.google.com).
+2. **Web-app toevoegen** (het `</>`-icoon). De zes waarden die je dan krijgt, gaan
+   in je `.env` — zie `.env.example`. Deze mogen in de frontend staan: het zijn
+   geen geheimen, de beveiliging zit in `firestore.rules`.
+3. **Firestore aanzetten** — *Build → Firestore Database → Create database*.
+   Kies productiemodus; de regels zetten we hierna zelf.
+4. **Auth aanzetten** — *Build → Authentication → Sign-in method → Email/Password*.
+   Zet daar **Email link (passwordless sign-in)** aan. Een wachtwoord heb je niet nodig.
+5. **Toegestane domeinen** — *Authentication → Settings → Authorized domains*.
+   `localhost` staat er standaard; voeg je Netlify-domein toe. Elk adres waarop de
+   app draait moet hier staan, anders weigert Firebase de inloglink.
+6. **Regels en indexen publiceren:**
 
-```bash
-brew install supabase/tap/supabase     # of zonder installatie: npx supabase (npm -g wordt niet ondersteund)
-npm install -g netlify-cli
-supabase login
-netlify login
-
-./scripts/infra-opzetten.sh
-```
-
-Het Supabase-project (`jkiipthtwgzpvoagyqte`) zit al als standaard in het script,
-dus zonder argumenten doet het het goede. Een ander project of een andere
-sitenaam geef je mee als argumenten:
-
-```bash
-./scripts/infra-opzetten.sh <supabase-project-ref> [netlify-site-naam]
-```
-
-Het script controleert eerst of beide CLI's er zijn en of je bent ingelogd, en
-loopt dan langs: project koppelen → migraties uitvoeren → auth-URL's pushen
-vanuit `supabase/config.toml` → publieke sleutel ophalen → Netlify-site aanmaken
-→ GitHub-repo koppelen → `VITE_SUPABASE_URL` en `VITE_SUPABASE_ANON_KEY` zetten
-→ deployen. De `service_role` key wordt nergens aangeraakt; die hoort niet in een
-frontend en niet in een Netlify-buildvariabele.
-
-Eén ding kan het script niet zelf:
-
-- **De GitHub-koppeling** volledig automatisch leggen: `netlify init` vraagt
-  interactief om toegang tot je GitHub-account. Je kunt het ook in de Netlify-UI
-  doen onder *Site configuration → Build & deploy → Link repository*.
-
-De auth-URL's staan in `supabase/config.toml` en gaan met `supabase config push`
-naar het project. Heet je site anders dan `sparkbook-vizcraft`, geef die naam dan als
-tweede argument mee — het script past het domein dan overal aan.
-
-Let op bij dat bestand: `config push` overschrijft precies die instellingen die
-erin staan, en laat de rest ongemoeid. Daarom staan er bewust alleen `site_url`
-en `additional_redirect_urls` in. Zet je er meer in (bijvoorbeeld `enable_signup`),
-dan draai je bij elke push ook terug wat je in het dashboard hebt aangepast. Het
-script toont eerst `supabase config diff`, zodat je ziet wat er verandert voordat
-je ja zegt.
-
-Liever met de hand? Hieronder staat dezelfde configuratie stap voor stap; dat is
-de route die dit project volgt. Het script en `supabase/config.toml` blijven
-staan voor als je het later alsnog wilt automatiseren.
-
-## Wat je in Supabase instelt
-
-1. **Project aanmaken** op [supabase.com](https://supabase.com) (regio Frankfurt ligt het dichtst bij).
-2. **Schema laden.** Open *SQL Editor*, plak de inhoud van
-   `supabase/migrations/20260916090000_init.sql` en voer die uit. Dat maakt de
-   tabellen `idea`, `fragment` en `idea_link`, zet Row Level Security aan en maakt
-   de storage-bucket `fragment-afbeeldingen` (die pas vanaf fase 2 gebruikt wordt).
-   Werk je met de Supabase CLI, dan doet `supabase db push` hetzelfde.
-3. **Sleutels overnemen.** *Project Settings → API*: kopieer de `anon public` key
-   naar je `.env`. De URL staat al vast:
-
-   ```
-   VITE_SUPABASE_URL=https://jkiipthtwgzpvoagyqte.supabase.co
-   VITE_SUPABASE_ANON_KEY=eyJ...
+   ```bash
+   npx firebase-tools login
+   npx firebase-tools deploy --only firestore --project <jouw-project-id>
    ```
 
-   De anon-key mag in de frontend staan; RLS bewaakt de data. De `service_role`
-   key hoort hier nooit in.
-4. **Auth instellen.** *Authentication → Providers → Email*: zet "Email" aan.
-   Magic links werken standaard; wachtwoorden heb je niet nodig.
-5. **Redirect-URL's.** *Authentication → URL Configuration*:
-   - `Site URL`: je Netlify-adres, bijvoorbeeld `https://sparkbook-vizcraft.netlify.app`
-   - `Redirect URLs`: deze vier toevoegen —
-
-     ```
-     http://localhost:5173
-     http://localhost:4173
-     https://sparkbook-vizcraft.netlify.app
-     https://*--sparkbook-vizcraft.netlify.app
-     ```
-
-     `5173` is `npm run dev`, `4173` is `npm run preview` (waar je de service
-     worker test), en de laatste regel vangt de deploy previews af.
-
-   De app stuurt `window.location.origin` mee als redirect, dus elk adres dat je
-   gebruikt moet in die lijst staan — anders kom je na het klikken op de mail-link
-   op de verkeerde plek uit.
-6. **Alleen jijzelf?** Zet in *Authentication → Sign In / Up* "Allow new users to
-   sign up" uit nadat je één keer bent ingelogd. Dan kan niemand anders een account
-   maken op jouw project.
+   Dat zet `firestore.rules` en `firestore.indexes.json` live. **Doe dit vóór je
+   de app in gebruik neemt** — zonder die regels staat je database open.
 
 ## Wat je in Netlify instelt
 
-1. **Site koppelen** aan de GitHub-repo. Build command en publish directory staan al
-   in `netlify.toml` (`npm run build` → `dist`), inclusief de SPA-redirect die nodig
-   is omdat de app client-side routes gebruikt zoals `/idee/<id>`.
-2. **Environment variables** (*Site configuration → Environment variables*):
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
+Build command en publish directory staan al in `netlify.toml`. Zet bij
+*Site configuration → Environment variables* dezelfde zes variabelen als in je
+`.env`. Ze worden tijdens de build ingebakken, dus na het wijzigen ervan moet je
+opnieuw deployen. Vergeet daarna niet je Netlify-domein toe te voegen bij de
+toegestane domeinen in Firebase (stap 5).
 
-   Deze worden tijdens de build ingebakken, dus na het wijzigen ervan moet je
-   opnieuw deployen.
-3. **Adres kiezen** en dat adres in Supabase invullen bij `Site URL` (stap 5 hierboven).
+## Je ideeën uit Supabase overzetten
 
-Daarna kun je de site op je telefoon openen en via *Deel → Zet op beginscherm*
-installeren. De service worker wordt alleen in een productiebuild geactiveerd;
-lokaal testen doe je met `npm run build && npm run preview`.
+Dit project draaide eerst op Supabase. Zit daar nog data in, zet die dan over
+vóór je het Supabase-project opheft:
+
+```bash
+SUPABASE_URL=https://jkiipthtwgzpvoagyqte.supabase.co \
+SUPABASE_SERVICE_ROLE_KEY=... \
+GOOGLE_APPLICATION_CREDENTIALS=./serviceaccount.json \
+node scripts/migreer-naar-firebase.mjs --email jij@voorbeeld.nl
+```
+
+Standaard is dit een **proefronde**: je ziet wat er zou gebeuren en er wordt niets
+geschreven. Voeg `--schrijf` toe om door te zetten. Log eerst één keer in de app
+in, anders bestaat je Firebase-account nog niet.
+
+De service-accountsleutel haal je op bij *Project settings → Service accounts →
+Generate new private key*. Die sleutel en de Supabase `service_role` key horen
+**alleen** in dit lokale script: niet in `.env`, niet bij Netlify, nooit in de
+frontend. Ze staan in `.gitignore`.
+
+Het script houdt de Supabase-id's aan als Firestore-id's, dus je kunt het
+opnieuw draaien zonder dubbele ideeën te krijgen.
+
+## Proeven draaien
+
+Alles draait tegen de Firebase-emulators; je echte project wordt niet aangeraakt.
+Java is vereist (de Firestore-emulator draait op de JVM).
+
+```bash
+npm test              # alles
+npm run test:regels   # alleen de beveiligingsregels (snel)
+npm run test:e2e      # de hele app in een echte browser
+npm run test:migratie # de omzetting van Supabase-velden
+```
+
+De regelproeven controleren dat niemand bij andermans ideeën kan en dat de
+validatie klopt. De e2e-proeven doorlopen inloggen, vangen, zoeken, filteren en
+de tijdlijn in een echte browser, mét de regels actief.
 
 ## Structuur
 
 ```
 src/
   components/   VangenKaart, IdeeKaart, TypeChips, Balk, GroeiVeld
-  context/      AuthContext (sessie + magic link)
-  lib/          supabase-client, datatoegang (ideeen.js), constanten, datumopmaak
+  context/      AuthContext (inloggen met een e-maillink)
+  lib/          firebase-client, datatoegang (ideeen.js), constanten, datumopmaak
   pages/        Vangen, Lijst, Detail, Login, Instellen
-supabase/
-  migrations/   SQL-schema met RLS
-supabase/
-  config.toml   auth-instellingen (site-URL en redirect-URL's) voor `supabase config push`
+test/           beveiligingsregels, end-to-end, migratie
 scripts/
-  genereer-iconen.mjs   maakt de PWA-iconen opnieuw (geen dependencies nodig)
-  infra-opzetten.sh     zet Supabase en Netlify op via de CLI's, stap voor stap
+  genereer-iconen.mjs        maakt de PWA-iconen opnieuw
+  migreer-naar-firebase.mjs  haalt je data uit Supabase
+firestore.rules              wie wat mag, en wat een geldig idee is
+firestore.indexes.json       de samengestelde indexen
+supabase/migrations/         het oude Postgres-schema, als naslag bij de migratie
 ```
 
-## Afwijkingen van het oorspronkelijke datamodel
+## Hoe het datamodel naar Firestore is vertaald
 
-- `fragment` heeft ook een `user_id`. Dat is strikt genomen dubbel (het idee weet
-  al van wie het is), maar de RLS-regels worden er simpeler en sneller van: geen
-  join nodig bij elke query.
-- `idea_link` heeft een `user_id` en de regel `idea_a < idea_b`, zodat dezelfde
-  koppeling niet twee keer kan bestaan (A→B en B→A).
-- `tags` en `sjabloon_antwoorden` hebben `not null` met een lege standaardwaarde,
-  zodat je in de app nooit op `null` hoeft te controleren.
+- **`idea` → de collectie `ideas`**, met de velden in camelCase (`createdAt` in
+  plaats van `created_at`). De Postgres-enums zijn gewone strings geworden; dat
+  ze geldig blijven, bewaken `firestore.rules`.
+- **`fragment` → een subcollectie `ideas/{id}/fragments`.** Elk fragment draagt
+  ook `userId`, zodat de regels zonder omweg werken.
+- **`idea_link` → de collectie `ideaLinks`.**
+- **Row Level Security → `firestore.rules`.** Die vervangen ook de
+  `CHECK`-constraints: Firestore heeft geen enums of lengtegrenzen.
+- **De trigger op `updated_at`** is nu een batch-schrijfactie: een nieuw fragment
+  en het bijwerken van het idee gaan in één keer.
+- **`ON DELETE CASCADE` bestaat niet in Firestore.** Een idee verwijderen ruimt
+  daarom expliciet de fragmenten en koppelingen op.
+
+Twee dingen werken bewust anders dan je van een database zou verwachten:
+
+- **Sorteren en zoeken gebeuren in de app, niet in de query.** Firestore kan geen
+  "bevat"-zoekopdracht, dus zoeken op een deel van een titel moet lokaal. En een
+  `orderBy` in de query is ronduit gevaarlijk: een document waarin dat veld
+  ontbreekt verdwijnt dan zonder foutmelding uit de resultaten. Voor een app die
+  je ideeën moet bewaren is dat de slechtst denkbare faalwijze, dus sorteren we
+  zelf. Voor een persoonlijke verzameling is dat ook gewoon sneller.
+- **Elke query filtert op `userId`.** Niet alleen voor de netheid: Firestore staat
+  het uitlezen van een collectie pas toe als de query zelf garandeert dat er
+  uitsluitend toegestane documenten terugkomen.

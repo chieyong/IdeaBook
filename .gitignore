@@ -13,3 +13,9 @@ npm-debug.log*
 # Supabase CLI
 supabase/.temp
 supabase/.branches
+
+# Migratie en emulators
+firebase-detail.png
+.firebase
+serviceaccount*.json
+firestore-debug.log

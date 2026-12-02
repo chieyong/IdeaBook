@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import GroeiVeld from './GroeiVeld'
 import TypeChips from './TypeChips'
-import { useAuth } from '../context/AuthContext'
 import { typeEmoji, typeLabel } from '../lib/constanten'
 import { vangIdee, voegFragmentToe, zoekIdeeen } from '../lib/ideeen'
 
@@ -11,7 +10,6 @@ import { vangIdee, voegFragmentToe, zoekIdeeen } from '../lib/ideeen'
  * genoeg, al het andere is optioneel en met één tik te doen.
  */
 export default function VangenKaart({ onOpgeslagen }) {
-  const { userId } = useAuth()
   const [modus, setModus] = useState('nieuw')
   const [tekst, setTekst] = useState('')
   const [zin, setZin] = useState('')
@@ -65,7 +63,7 @@ export default function VangenKaart({ onOpgeslagen }) {
     setBezig(true)
     setFout(null)
     try {
-      const idee = await vangIdee({ userId, titel: tekst, eersteZin: zin, type })
+      const idee = await vangIdee({ titel: tekst, eersteZin: zin, type })
       setGelukt({ tekst: 'Gevangen:', idee })
       leegmaken()
       onOpgeslagen?.()
@@ -82,7 +80,7 @@ export default function VangenKaart({ onOpgeslagen }) {
     setBezig(true)
     setFout(null)
     try {
-      if (inhoud) await voegFragmentToe({ userId, ideaId: idee.id, inhoud })
+      if (inhoud) await voegFragmentToe({ ideaId: idee.id, inhoud })
       setGelukt({ tekst: inhoud ? 'Toegevoegd aan' : 'Geopend:', idee })
       leegmaken()
       onOpgeslagen?.()
@@ -139,7 +137,15 @@ export default function VangenKaart({ onOpgeslagen }) {
             aria-label="Eén zin erbij, optioneel"
           />
           <div className="vangen-voet">
-            <TypeChips waarde={type} onKies={setType} />
+            <TypeChips
+              waarde={type}
+              onKies={(gekozen) => {
+                setType(gekozen)
+                // De focus staat na de tik op de chip-knop; zonder dit doet
+                // Enter niets meer, terwijl de kaart belooft dat die bewaart.
+                tekstRef.current?.focus()
+              }}
+            />
           </div>
           <div className="vangen-actie">
             <span className="hint">Enter bewaart meteen.</span>

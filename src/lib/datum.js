@@ -11,8 +11,23 @@ const EENHEDEN = [
   ['minute', 1000 * 60],
 ]
 
-export function sindsdien(isoDatum) {
-  const verschil = new Date(isoDatum).getTime() - Date.now()
+/**
+ * Firestore geeft een Timestamp terug, maar een document dat net geschreven is
+ * heeft nog `null` staan tot de server hem bevestigt. Daarom accepteren we
+ * Timestamp, Date, ISO-tekst en niets — dat laatste betekent: zojuist.
+ */
+export function naarDatum(waarde) {
+  if (!waarde) return null
+  if (typeof waarde.toDate === 'function') return waarde.toDate()
+  if (waarde instanceof Date) return waarde
+  const datum = new Date(waarde)
+  return Number.isNaN(datum.getTime()) ? null : datum
+}
+
+export function sindsdien(waarde) {
+  const datum = naarDatum(waarde)
+  if (!datum) return 'zojuist'
+  const verschil = datum.getTime() - Date.now()
   const absoluut = Math.abs(verschil)
   if (absoluut < 1000 * 60) return 'zojuist'
   for (const [eenheid, ms] of EENHEDEN) {
@@ -21,5 +36,15 @@ export function sindsdien(isoDatum) {
   return 'zojuist'
 }
 
-export const volledigeDatum = (isoDatum) => volledig.format(new Date(isoDatum))
-export const korteDatum = (isoDatum) => kort.format(new Date(isoDatum))
+export function volledigeDatum(waarde) {
+  const datum = naarDatum(waarde)
+  return datum ? volledig.format(datum) : 'nog niet bevestigd'
+}
+
+export function korteDatum(waarde) {
+  const datum = naarDatum(waarde)
+  return datum ? kort.format(datum) : ''
+}
+
+/** Voor het dateTime-attribuut van <time>; leeg als de server nog niets wist. */
+export const naarIso = (waarde) => naarDatum(waarde)?.toISOString() ?? undefined

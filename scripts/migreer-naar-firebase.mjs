@@ -1,0 +1,170 @@
+/**
+ * Haalt je ideeën en fragmenten uit Supabase en zet ze in Firestore.
+ *
+ * Draai dit op je eigen machine; vanuit een container is Supabase niet te
+ * bereiken. Standaard doet het script een PROEFRONDE: het laat zien wat er zou
+ * gebeuren en schrijft niets. Pas met --schrijf gaat het echt.
+ *
+ *   SUPABASE_URL=https://jkiipthtwgzpvoagyqte.supabase.co \
+ *   SUPABASE_SERVICE_ROLE_KEY=... \
+ *   GOOGLE_APPLICATION_CREDENTIALS=./serviceaccount.json \
+ *   node scripts/migreer-naar-firebase.mjs --email jij@voorbeeld.nl [--schrijf]
+ *
+ * De service_role key hoort nergens in de frontend thuis, maar hier wel: dit
+ * draait eenmalig op je eigen machine en moet langs Row Level Security heen om
+ * alles op te halen. Zet hem niet in .env en niet bij Netlify.
+ */
+import { readFileSync } from 'node:fs'
+
+const argumenten = process.argv.slice(2)
+const schrijven = argumenten.includes('--schrijf')
+const email = argumenten[argumenten.indexOf('--email') + 1]
+
+const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GOOGLE_APPLICATION_CREDENTIALS } = process.env
+
+/** Zet één Supabase-rij om naar een Firestore-document. */
+export function naarFirestoreIdee(rij, uid) {
+  return {
+    userId: uid,
+    titel: rij.titel,
+    type: rij.type ?? 'overig',
+    status: rij.status ?? 'vonk',
+    enthousiasme: rij.enthousiasme ?? null,
+    inspanning: rij.inspanning ?? null,
+    tags: rij.tags ?? [],
+    sjabloonAntwoorden: rij.sjabloon_antwoorden ?? {},
+    externUrl: rij.extern_url ?? null,
+    // Tijdstempels zijn nooit optioneel: een document zonder createdAt of
+    // updatedAt sorteert verkeerd en kan in queries met orderBy wegvallen.
+    createdAt: new Date(rij.created_at ?? Date.now()),
+    updatedAt: new Date(rij.updated_at ?? rij.created_at ?? Date.now()),
+    lastReviewedAt: rij.last_reviewed_at ? new Date(rij.last_reviewed_at) : null,
+    gepromoveerdAt: rij.gepromoveerd_at ? new Date(rij.gepromoveerd_at) : null,
+  }
+}
+
+export function naarFirestoreFragment(rij, uid) {
+  return {
+    userId: uid,
+    inhoud: rij.inhoud ?? null,
+    link: rij.link ?? null,
+    afbeeldingUrl: rij.afbeelding_url ?? null,
+    createdAt: new Date(rij.created_at ?? Date.now()),
+  }
+}
+
+async function haalUitSupabase(tabel) {
+  const antwoord = await fetch(`${SUPABASE_URL}/rest/v1/${tabel}?select=*`, {
+    headers: {
+      apikey: SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+    },
+  })
+  if (!antwoord.ok) {
+    throw new Error(`Supabase gaf ${antwoord.status} voor ${tabel}: ${await antwoord.text()}`)
+  }
+  return antwoord.json()
+}
+
+async function hoofd() {
+  if (!email) {
+    console.error('Geef je e-mailadres op met --email; daarmee zoeken we je Firebase-account.')
+    process.exit(1)
+  }
+  for (const [naam, waarde] of Object.entries({
+    SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY,
+    GOOGLE_APPLICATION_CREDENTIALS,
+  })) {
+    if (!waarde) {
+      console.error(`Omgevingsvariabele ${naam} ontbreekt. Zie de uitleg bovenin dit bestand.`)
+      process.exit(1)
+    }
+  }
+
+  const { initializeApp, cert } = await import('firebase-admin/app')
+  const { getAuth } = await import('firebase-admin/auth')
+  const { getFirestore, Timestamp } = await import('firebase-admin/firestore')
+
+  const sleutel = JSON.parse(readFileSync(GOOGLE_APPLICATION_CREDENTIALS, 'utf8'))
+  initializeApp({ credential: cert(sleutel), projectId: sleutel.project_id })
+  const db = getFirestore()
+
+  console.log(`\nFirebase-project: ${sleutel.project_id}`)
+  const gebruiker = await getAuth()
+    .getUserByEmail(email)
+    .catch(() => null)
+  if (!gebruiker) {
+    console.error(
+      `Geen Firebase-account voor ${email}. Log eerst één keer in de app in, dan bestaat het account.`,
+    )
+    process.exit(1)
+  }
+  console.log(`Firebase-gebruiker: ${gebruiker.uid}`)
+
+  const [ideeen, fragmenten] = await Promise.all([
+    haalUitSupabase('idea'),
+    haalUitSupabase('fragment'),
+  ])
+  console.log(`Gevonden in Supabase: ${ideeen.length} ideeën, ${fragmenten.length} fragmenten`)
+
+  if (ideeen.length === 0) {
+    console.log('Niets te migreren.')
+    return
+  }
+
+  const perIdee = new Map(ideeen.map((idee) => [idee.id, []]))
+  let wees = 0
+  for (const fragment of fragmenten) {
+    const lijst = perIdee.get(fragment.idea_id)
+    if (lijst) lijst.push(fragment)
+    else wees++
+  }
+  if (wees) console.log(`Let op: ${wees} fragment(en) hoorden bij geen enkel idee en worden overgeslagen.`)
+
+  const tijdstempels = (document) => {
+    const kopie = { ...document }
+    for (const veld of ['createdAt', 'updatedAt', 'lastReviewedAt', 'gepromoveerdAt']) {
+      if (kopie[veld] instanceof Date) kopie[veld] = Timestamp.fromDate(kopie[veld])
+    }
+    return kopie
+  }
+
+  if (!schrijven) {
+    console.log('\nPROEFRONDE — er wordt niets geschreven. Voeg --schrijf toe om door te zetten.\n')
+    for (const idee of ideeen.slice(0, 5)) {
+      console.log(`  • ${idee.titel} (${idee.type}/${idee.status}) — ${perIdee.get(idee.id).length} fragment(en)`)
+    }
+    if (ideeen.length > 5) console.log(`  … en nog ${ideeen.length - 5} idee(ën)`)
+    return
+  }
+
+  let geschreven = 0
+  for (const idee of ideeen) {
+    // Het Supabase-id wordt het Firestore-id: zo is de migratie herhaalbaar
+    // zonder dubbele ideeën, en blijven bestaande koppelingen kloppen.
+    const ideeRef = db.collection('ideas').doc(idee.id)
+    const batch = db.batch()
+    batch.set(ideeRef, tijdstempels(naarFirestoreIdee(idee, gebruiker.uid)))
+    for (const fragment of perIdee.get(idee.id)) {
+      batch.set(
+        ideeRef.collection('fragments').doc(fragment.id),
+        tijdstempels(naarFirestoreFragment(fragment, gebruiker.uid)),
+      )
+    }
+    await batch.commit()
+    geschreven++
+    if (geschreven % 25 === 0) console.log(`  ${geschreven}/${ideeen.length}…`)
+  }
+  console.log(`\nKlaar: ${geschreven} ideeën met hun fragmenten staan nu in Firestore.`)
+  console.log('Controleer ze in de app voordat je het Supabase-project opheft.')
+}
+
+// Alleen uitvoeren als het script direct wordt aangeroepen, niet bij importeren
+// vanuit de proeven.
+if (process.argv[1]?.endsWith('migreer-naar-firebase.mjs')) {
+  hoofd().catch((fout) => {
+    console.error('\nMislukt:', fout.message)
+    process.exit(1)
+  })
+}

@@ -8,11 +8,11 @@ import LoginPage from './pages/LoginPage'
 import VangenPage from './pages/VangenPage'
 
 function Binnenkant() {
-  const { isGeconfigureerd, bezig, sessie, logUit, gebruiker } = useAuth()
+  const { isGeconfigureerd, bezig, logUit, gebruiker } = useAuth()
 
   if (!isGeconfigureerd) return <InstellenPage />
   if (bezig) return <div className="midden"><p className="hint">Even geduld…</p></div>
-  if (!sessie) return <LoginPage />
+  if (!gebruiker) return <LoginPage />
 
   return (
     <BrowserRouter>

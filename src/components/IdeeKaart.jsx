@@ -15,7 +15,7 @@ export default function IdeeKaart({ idee }) {
             {typeEmoji(idee.type)} {typeLabel(idee.type)}
           </span>
           <span>·</span>
-          <span>{sindsdien(idee.updated_at)}</span>
+          <span>{sindsdien(idee.updatedAt)}</span>
         </div>
       </Link>
     </li>

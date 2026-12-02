@@ -1,0 +1,170 @@
+import { chromium } from 'playwright-core'
+import { execSync } from 'node:child_process'
+
+const PROJECT = 'vonkenboek-test'
+const APP = 'http://127.0.0.1:5179'
+const AUTH = 'http://127.0.0.1:9099'
+const chrome = execSync("find /opt/pw-browsers -maxdepth 3 -name chrome -type f").toString().trim().split('\n')[0]
+
+const browser = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] })
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
+const page = await context.newPage()
+const fouten = []
+page.on('console', (m) => m.type() === 'error' && fouten.push(m.text()))
+page.on('pageerror', (e) => fouten.push('pageerror: ' + e.message))
+
+let geslaagd = 0
+const proef = async (naam, fn) => {
+  try { await fn(); console.log('  ✓', naam); geslaagd++ }
+  catch (f) { console.log('  ✗', naam, '\n     ', String(f.message).split('\n')[0]); process.exitCode = 1 }
+}
+const gelijk = (a, b, wat) => { if (a !== b) throw new Error(`${wat}: kreeg ${JSON.stringify(a)}, verwachtte ${JSON.stringify(b)}`) }
+
+// BELANGRIJK: getByText matcht ook de waarde van een invoerveld. Daarom kijken
+// we altijd naar de weergegeven delen (lijst, tijdlijn, melding), nooit naar de
+// hele pagina — anders bewijst een proef niets.
+const lijst = () => page.locator('.lijst')
+const tijdlijn = () => page.locator('.tijdlijn')
+const wachtTot = async (locator, tekst, wat) => {
+  try {
+    await locator.filter({ hasText: tekst }).first().waitFor({ timeout: 12000 })
+  } catch {
+    const zichtbaar = (await page.locator('main').innerText()).replace(/\n+/g, ' / ').slice(0, 260)
+    throw new Error(`${wat}: "${tekst}" verscheen niet. Scherm: ${zichtbaar}`)
+  }
+}
+const staatIn = async (locator, tekst) => (await locator.innerText()).includes(tekst)
+
+console.log('\nInloggen met een e-maillink:')
+await page.goto(APP, { waitUntil: 'domcontentloaded' })
+await proef('loginscherm verschijnt', async () =>
+  page.getByRole('button', { name: /inloglink/i }).waitFor({ timeout: 15000 }))
+await page.fill('input[type=email]', 'chieyong@voorbeeld.nl')
+await page.getByRole('button', { name: /inloglink/i }).click()
+await page.waitForTimeout(800)
+await proef('bevestiging na versturen', async () =>
+  gelijk(await page.locator('.melding').first().isVisible(), true, 'melding zichtbaar'))
+
+const codes = await (await fetch(`${AUTH}/emulator/v1/projects/${PROJECT}/oobCodes`)).json()
+const oobCode = new URL(codes.oobCodes.at(-1).oobLink).searchParams.get('oobCode')
+await proef('emulator heeft een inloglink gegenereerd', () => { if (!oobCode) throw new Error('geen code') })
+
+await page.goto(`${APP}/?apiKey=fake-api-key&oobCode=${encodeURIComponent(oobCode)}&mode=signIn&lang=nl`,
+  { waitUntil: 'domcontentloaded' })
+await proef('ingelogd en op het vangscherm', async () => {
+  await page.waitForSelector('[aria-label="Titel van je idee"]', { timeout: 15000 })
+})
+await proef('de inloggegevens staan niet meer in de adresbalk', async () => {
+  gelijk(page.url().includes('oobCode'), false, 'oobCode opgeruimd')
+})
+
+console.log('\nVangen:')
+await proef('idee vangen met de Vang-knop', async () => {
+  await page.fill('[aria-label="Titel van je idee"]', 'App die je dromen ondertitelt')
+  await page.fill('[aria-label="Eén zin erbij, optioneel"]', 'Begint als grap maar blijft hangen.')
+  await page.getByRole('button', { name: /📱 App/ }).click()
+  await page.getByRole('button', { name: 'Vang' }).click()
+  await wachtTot(lijst(), 'App die je dromen ondertitelt', 'inbox')
+})
+await proef('type valt daarna terug op overig', async () => {
+  gelijk(await page.getByRole('button', { name: /✳️ Overig/ }).getAttribute('aria-pressed'), 'true', 'Overig actief')
+})
+await proef('Enter bewaart ook na het kiezen van een type', async () => {
+  // Dit faalde eerder: de focus bleef op de chip-knop staan.
+  await page.fill('[aria-label="Titel van je idee"]', 'Korte film over een verhuizende vuurtoren')
+  await page.getByRole('button', { name: /🎬 Film/ }).click()
+  await page.keyboard.press('Enter')
+  await wachtTot(lijst(), 'Korte film over een verhuizende vuurtoren', 'inbox')
+})
+
+console.log('\nZoeken en toevoegen aan bestaand idee:')
+await proef('zoeken vindt op een deel van de titel', async () => {
+  await page.getByRole('button', { name: 'Toevoegen aan bestaand idee' }).click()
+  await page.fill('[aria-label="Tekst van je fragment"]', 'Misschien alleen audio opnemen')
+  await page.fill('[aria-label="Zoek een bestaand idee"]', 'dromen')
+  await page.locator('.zoekresultaat').first().waitFor({ timeout: 12000 })
+  gelijk(await staatIn(page.locator('.zoekresultaten'), 'App die je dromen ondertitelt'), true, 'resultaat')
+  gelijk(await staatIn(page.locator('.zoekresultaten'), 'vuurtoren'), false, 'alleen de match')
+})
+await proef('fragment belandt op het gekozen idee', async () => {
+  await page.locator('.zoekresultaat').first().click()
+  await page.locator('.melding').first().waitFor({ timeout: 12000 })
+  gelijk(await staatIn(page.locator('.melding').first(), 'Toegevoegd aan'), true, 'bevestiging')
+})
+
+console.log('\nLijst en filters:')
+await proef('lijst toont beide ideeën', async () => {
+  await page.goto(APP + '/ideeen', { waitUntil: 'domcontentloaded' })
+  await wachtTot(lijst(), 'App die je dromen ondertitelt', 'lijst')
+  gelijk(await staatIn(lijst(), 'Korte film over een verhuizende vuurtoren'), true, 'film staat er ook')
+  gelijk(await page.locator('.idee-kaart').count(), 2, 'aantal kaarten')
+})
+await proef('filteren op film laat alleen de film over', async () => {
+  await page.getByRole('button', { name: /🎬 Film/ }).click()
+  await page.waitForFunction(() => document.querySelectorAll('.idee-kaart').length === 1, null, { timeout: 12000 })
+  gelijk(await staatIn(lijst(), 'Korte film over een verhuizende vuurtoren'), true, 'de film')
+  gelijk(await staatIn(lijst(), 'App die je dromen'), false, 'de app niet')
+})
+await proef('filteren op project laat niets over', async () => {
+  await page.getByRole('button', { name: /🔧 Project/ }).click()
+  await page.locator('.leeg').waitFor({ timeout: 12000 })
+})
+
+console.log('\nDetail en tijdlijn:')
+await proef('tijdlijn toont beide fragmenten op volgorde', async () => {
+  await page.getByRole('button', { name: 'Alle types' }).click()
+  await wachtTot(lijst(), 'App die je dromen ondertitelt', 'lijst')
+  await page.locator('.idee-kaart').filter({ hasText: 'dromen' }).click()
+  await tijdlijn().waitFor({ timeout: 12000 })
+  const tekst = await tijdlijn().innerText()
+  gelijk(tekst.includes('Begint als grap maar blijft hangen.'), true, 'eerste fragment')
+  gelijk(tekst.includes('Misschien alleen audio opnemen'), true, 'tweede fragment')
+  gelijk(tekst.indexOf('Begint als grap') < tekst.indexOf('Misschien alleen'), true, 'oudste bovenaan')
+})
+await proef('fragment toevoegen vanaf de detailpagina', async () => {
+  await page.fill('[aria-label="Nieuw fragment"]', 'Derde gedachte: https://example.com/slaap')
+  await page.getByRole('button', { name: 'Toevoegen' }).click()
+  await wachtTot(tijdlijn(), 'Derde gedachte', 'tijdlijn')
+  const keren = (await tijdlijn().innerText()).split('https://example.com/slaap').length - 1
+  gelijk(keren, 1, 'URL staat precies een keer (geen dubbele link)')
+})
+await page.screenshot({ path: `${process.env.SCHERMMAP ?? '.'}/firebase-detail.png`, fullPage: true })
+
+console.log('\nGeen idee mag onzichtbaar worden:')
+await proef('idee zonder tijdstempel blijft zichtbaar', async () => {
+  // Firebase bewaart de sessie in IndexedDB; de uid halen we bij de emulator op.
+  const accounts = await (await fetch(
+    `${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:query`,
+    { method: 'POST', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: '{}' },
+  )).json()
+  const uid = accounts.userInfo?.[0]?.localId
+  if (!uid) throw new Error('geen ingelogde gebruiker gevonden bij de emulator')
+  const antwoord = await fetch(
+    `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/ideas`,
+    // "Bearer owner" omzeilt de regels: dit document hoort juist incompleet te
+    // zijn, zoals geimporteerde data dat kan zijn.
+    { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({ fields: {
+        userId: { stringValue: uid },
+        titel: { stringValue: 'Oud idee zonder tijdstempel' },
+        type: { stringValue: 'overig' }, status: { stringValue: 'vonk' },
+        tags: { arrayValue: { values: [] } },
+      } }) })
+  if (!antwoord.ok) throw new Error('kon testdocument niet schrijven: ' + antwoord.status)
+  await page.goto(APP + '/ideeen', { waitUntil: 'domcontentloaded' })
+  await wachtTot(lijst(), 'Oud idee zonder tijdstempel', 'lijst')
+})
+
+console.log('\nAfsluiten:')
+await proef('herladen houdt je ingelogd en toont de data', async () => {
+  await page.goto(APP, { waitUntil: 'domcontentloaded' })
+  await wachtTot(lijst(), 'App die je dromen ondertitelt', 'inbox')
+})
+await proef('uitloggen brengt je terug naar het loginscherm', async () => {
+  await page.getByRole('button', { name: 'uitloggen' }).click()
+  await page.getByRole('button', { name: /inloglink/i }).waitFor({ timeout: 12000 })
+})
+
+console.log(`\n${geslaagd} proeven geslaagd${process.exitCode ? ' — er zijn fouten' : ''}`)
+console.log('console-fouten:', fouten.length ? fouten.slice(0, 5) : 'geen')
+await browser.close()

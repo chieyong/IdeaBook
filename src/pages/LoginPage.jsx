@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 
 export default function LoginPage() {
-  const { stuurMagicLink } = useAuth()
+  const { stuurMagicLink, emailNodig, bevestigEmailVoorLink, linkFout } = useAuth()
   const [email, setEmail] = useState('')
   const [bezig, setBezig] = useState(false)
   const [verstuurd, setVerstuurd] = useState(false)
@@ -13,8 +13,12 @@ export default function LoginPage() {
     setBezig(true)
     setFout(null)
     try {
-      await stuurMagicLink(email.trim())
-      setVerstuurd(true)
+      if (emailNodig) {
+        await bevestigEmailVoorLink(email.trim())
+      } else {
+        await stuurMagicLink(email.trim())
+        setVerstuurd(true)
+      }
     } catch (error) {
       setFout(error.message)
     } finally {
@@ -30,7 +34,14 @@ export default function LoginPage() {
           Vang je ideeën binnen vijf seconden. Ordenen komt later.
         </p>
 
-        {verstuurd ? (
+        {emailNodig && (
+          <p className="melding">
+            Je opent de inloglink op een ander apparaat dan waar je hem aanvroeg. Vul ter
+            bevestiging je e-mailadres nog een keer in.
+          </p>
+        )}
+
+        {verstuurd && !emailNodig ? (
           <p className="melding">
             Check je mail: je hebt een inloglink gekregen op <strong>{email}</strong>.
           </p>
@@ -47,11 +58,11 @@ export default function LoginPage() {
               required
             />
             <button className="knop" type="submit" disabled={bezig} style={{ marginTop: '0.6rem', width: '100%' }}>
-              {bezig ? 'Versturen…' : 'Stuur me een inloglink'}
+              {bezig ? 'Even geduld…' : emailNodig ? 'Bevestig en log in' : 'Stuur me een inloglink'}
             </button>
           </form>
         )}
-        {fout && <p className="fout">{fout}</p>}
+        {(fout || linkFout) && <p className="fout">{fout ?? linkFout}</p>}
       </div>
     </div>
   )

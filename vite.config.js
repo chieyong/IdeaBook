@@ -32,11 +32,13 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         navigateFallback: '/index.html',
-        // Supabase-verkeer nooit uit de cache serveren: altijd live data.
         navigateFallbackDenylist: [/^\/api/],
+        // Firestore regelt zijn eigen offline-opslag en synchronisatie; de
+        // service worker moet daar met zijn handen vanaf blijven.
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.hostname.endsWith('.supabase.co'),
+            urlPattern: ({ url }) =>
+              url.hostname.endsWith('.googleapis.com') || url.hostname.endsWith('.firebaseio.com'),
             handler: 'NetworkOnly',
           },
         ],
