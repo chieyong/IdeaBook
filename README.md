@@ -33,8 +33,11 @@ npm run dev
 
 1. **Project aanmaken** op [console.firebase.google.com](https://console.firebase.google.com).
 2. **Web-app toevoegen** (het `</>`-icoon). De zes waarden die je dan krijgt, gaan
-   in je `.env` — zie `.env.example`. Deze mogen in de frontend staan: het zijn
-   geen geheimen, de beveiliging zit in `firestore.rules`.
+   in je `.env` — zie `.env.example`. Je hoeft het codefragment uit de console
+   niet over te nemen: `src/lib/firebase.js` bouwt de configuratie zelf op uit
+   die variabelen. De waarden mogen in de frontend staan, ook de `apiKey`: die
+   identificeert alleen je project en zit in elke uitgeleverde bundel. De
+   beveiliging zit in `firestore.rules` en in de toegestane domeinen.
 3. **Firestore aanzetten** — *Build → Firestore Database → Create database*.
    Kies productiemodus; de regels zetten we hierna zelf.
 4. **Auth aanzetten** — *Build → Authentication → Sign-in method → Email/Password*.
@@ -46,8 +49,10 @@ npm run dev
 
    ```bash
    npx firebase-tools login
-   npx firebase-tools deploy --only firestore --project <jouw-project-id>
+   npx firebase-tools deploy --only firestore
    ```
+
+   Het project (`sparkbook-71d25`) staat in `.firebaserc`, dus `--project` hoeft niet.
 
    Dat zet `firestore.rules` en `firestore.indexes.json` live. **Doe dit vóór je
    de app in gebruik neemt** — zonder die regels staat je database open.
