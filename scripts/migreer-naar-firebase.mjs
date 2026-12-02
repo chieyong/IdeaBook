@@ -6,13 +6,16 @@
  * gebeuren en schrijft niets. Pas met --schrijf gaat het echt.
  *
  *   SUPABASE_URL=https://jkiipthtwgzpvoagyqte.supabase.co \
- *   SUPABASE_SERVICE_ROLE_KEY=... \
+ *   SUPABASE_SERVICE_ROLE_KEY=sb_secret_... \
  *   GOOGLE_APPLICATION_CREDENTIALS=./serviceaccount.json \
  *   node scripts/migreer-naar-firebase.mjs --email jij@voorbeeld.nl [--schrijf]
  *
- * De service_role key hoort nergens in de frontend thuis, maar hier wel: dit
- * draait eenmalig op je eigen machine en moet langs Row Level Security heen om
- * alles op te halen. Zet hem niet in .env en niet bij Netlify.
+ * SUPABASE_SERVICE_ROLE_KEY is de geheime sleutel van je Supabase-project: in
+ * het vernieuwde sleutelsysteem heet die "secret key" en begint hij met
+ * sb_secret_, in het oude heette hij service_role. Allebei werken hier. Neem
+ * niet de publishable key: die respecteert Row Level Security en levert dus
+ * niets op. Deze sleutel hoort nergens in de frontend thuis, maar hier wel: dit
+ * draait eenmalig op je eigen machine. Zet hem niet in .env en niet bij Netlify.
  */
 import { readFileSync } from 'node:fs'
 

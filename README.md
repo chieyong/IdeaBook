@@ -88,7 +88,7 @@ voordat je dat project opheft:
 
 ```bash
 SUPABASE_URL=https://jkiipthtwgzpvoagyqte.supabase.co \
-SUPABASE_SERVICE_ROLE_KEY=... \
+SUPABASE_SERVICE_ROLE_KEY=sb_secret_... \
 GOOGLE_APPLICATION_CREDENTIALS=./serviceaccount.json \
 node scripts/migreer-naar-firebase.mjs --email jij@voorbeeld.nl
 ```
@@ -98,7 +98,10 @@ geschreven. Voeg `--schrijf` toe om door te zetten. Log eerst een keer in de app
 in, anders bestaat je Firebase-account nog niet.
 
 De service-accountsleutel haal je op bij *Project settings - Service accounts*.
-Die sleutel en de Supabase `service_role` key horen alleen in dit lokale script:
+De Supabase-sleutel is de **secret key** (`sb_secret_...`) onder *Project
+Settings - API Keys*; in het oude sleutelsysteem heette die `service_role`. Niet
+de publishable key: die respecteert Row Level Security en levert dus niets op.
+Beide sleutels horen alleen in dit lokale script:
 niet in `.env`, niet bij Netlify, nooit in de frontend. Ze staan in `.gitignore`.
 
 Het script houdt de Supabase-id's aan als Firestore-id's, dus je kunt het opnieuw
