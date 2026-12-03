@@ -147,6 +147,33 @@ await proef('fragment toevoegen vanaf de detailpagina', async () => {
 })
 await page.screenshot({ path: `${process.env.SCHERMMAP ?? '.'}/firebase-detail.png`, fullPage: true })
 
+console.log('\nEen idee aanpassen:')
+await proef('type wijzigen van app naar project', async () => {
+  await page.getByRole('button', { name: /Bewerken/ }).click()
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await page.getByRole('button', { name: /Bewaar/ }).click()
+  await page.locator('.melding').first().waitFor({ timeout: 12000 })
+  // De kop toont de typecode; PRJ hoort er nu te staan in plaats van APP.
+  await page.waitForFunction(
+    () => document.querySelector('main')?.innerText.includes('PRJ'),
+    null,
+    { timeout: 12000 },
+  )
+})
+await proef('de wijziging staat er na herladen nog steeds', async () => {
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForFunction(
+    () => document.querySelector('main')?.innerText.includes('PRJ'),
+    null,
+    { timeout: 12000 },
+  )
+})
+await proef('en het filter op de lijst volgt mee', async () => {
+  await page.goto(APP + '/ideeen', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await wachtTot(lijst(), 'App die je dromen ondertitelt', 'lijst')
+})
+
 console.log('\nGeen idee mag onzichtbaar worden:')
 await proef('idee zonder tijdstempel blijft zichtbaar', async () => {
   // Firebase bewaart de sessie in IndexedDB; de uid halen we bij de emulator op.
