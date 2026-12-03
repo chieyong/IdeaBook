@@ -64,4 +64,59 @@ proef('inhoud, link en afbeelding komen over', () => {
   assert.equal(uit.createdAt.toISOString(), '2026-01-02T10:00:00.000Z')
 })
 
+// --- opnieuw proberen bij een tijdelijke weigering ---------------------------
+// PostgREST weigert soms met PGRST303 omdat het kortlevende token een fractie
+// voorloopt op de klok van de database. Dat mag de migratie niet laten stranden.
+const { createServer } = await import('node:http')
+const { haalUitSupabase } = await import('../scripts/migreer-naar-firebase.mjs')
+
+async function metServer(antwoorden, fn) {
+  let beurt = 0
+  const server = createServer((_verzoek, antwoord) => {
+    const nu = antwoorden[Math.min(beurt++, antwoorden.length - 1)]
+    antwoord.writeHead(nu.status, { 'Content-Type': 'application/json' })
+    antwoord.end(nu.body)
+  })
+  await new Promise((klaar) => server.listen(0, '127.0.0.1', klaar))
+  process.env.SUPABASE_URL = `http://127.0.0.1:${server.address().port}`
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'sb_secret_proef'
+  try {
+    return await fn()
+  } finally {
+    server.close()
+    console.log(`     (${beurt} verzoek(en) gedaan)`)
+  }
+}
+
+const KLOKFOUT = { status: 401, body: '{"code":"PGRST303","message":"JWT issued at future"}' }
+const GOED = { status: 200, body: '[{"id":"1","titel":"Een idee"}]' }
+
+console.log('\nTijdelijke weigering van Supabase:')
+await (async () => {
+  try {
+    const rijen = await metServer([KLOKFOUT, KLOKFOUT, GOED], () => haalUitSupabase('idea', 5))
+    assert.equal(rijen[0].titel, 'Een idee')
+    console.log('  ✓ gaat door na twee klokfouten')
+    geslaagd++
+  } catch (f) { console.log('  ✗ gaat door na twee klokfouten\n     ', f.message); process.exitCode = 1 }
+
+  try {
+    await metServer([KLOKFOUT], () => haalUitSupabase('idea', 2))
+    console.log('  ✗ geeft uiteindelijk wel op'); process.exitCode = 1
+  } catch (f) {
+    assert.ok(f.message.includes('PGRST303'))
+    console.log('  ✓ geeft uiteindelijk op, met de echte foutmelding')
+    geslaagd++
+  }
+
+  try {
+    await metServer([{ status: 403, body: '{"message":"nope"}' }], () => haalUitSupabase('idea', 5))
+    console.log('  ✗ probeert andere fouten niet opnieuw'); process.exitCode = 1
+  } catch (f) {
+    assert.ok(f.message.includes('403'))
+    console.log('  ✓ probeert een echte fout (403) niet opnieuw')
+    geslaagd++
+  }
+})()
+
 console.log(`\n${geslaagd} proeven geslaagd${process.exitCode ? ' — er zijn fouten' : ''}`)

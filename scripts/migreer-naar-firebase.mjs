@@ -56,17 +56,38 @@ export function naarFirestoreFragment(rij, uid) {
   }
 }
 
-async function haalUitSupabase(tabel) {
-  const antwoord = await fetch(`${SUPABASE_URL}/rest/v1/${tabel}?select=*`, {
-    headers: {
-      apikey: SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-    },
-  })
-  if (!antwoord.ok) {
-    throw new Error(`Supabase gaf ${antwoord.status} voor ${tabel}: ${await antwoord.text()}`)
+const wacht = (ms) => new Promise((klaar) => setTimeout(klaar, ms))
+
+/**
+ * Haalt een tabel op, met geduld bij een tijdelijke weigering.
+ *
+ * Een `sb_secret_`-sleutel wordt serverkant omgewisseld voor een kortlevend
+ * token. Dat token loopt soms een fractie voor op de klok van de database, en
+ * dan weigert PostgREST met PGRST303 ("JWT issued at future"). Dat is geen
+ * probleem met je sleutel: even wachten en opnieuw proberen helpt.
+ */
+export async function haalUitSupabase(tabel, pogingen = 5) {
+  // Bij elke aanroep opnieuw uitlezen, niet bij het laden van de module: zo
+  // werkt het script ook als de omgeving later gezet wordt, en zijn de proeven
+  // in staat een eigen server voor te schotelen.
+  const url = process.env.SUPABASE_URL
+  const sleutel = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+  for (let poging = 1; poging <= pogingen; poging++) {
+    const antwoord = await fetch(`${url}/rest/v1/${tabel}?select=*`, {
+      headers: { apikey: sleutel, Authorization: `Bearer ${sleutel}` },
+    })
+    if (antwoord.ok) return antwoord.json()
+
+    const tekst = await antwoord.text()
+    const tijdelijk = antwoord.status === 401 && tekst.includes('PGRST303')
+    if (!tijdelijk || poging === pogingen) {
+      throw new Error(`Supabase gaf ${antwoord.status} voor ${tabel}: ${tekst}`)
+    }
+    const pauze = poging * 1500
+    console.log(`  ${tabel}: token liep voor op de klok, opnieuw over ${pauze / 1000}s (${poging}/${pogingen - 1})`)
+    await wacht(pauze)
   }
-  return antwoord.json()
 }
 
 async function hoofd() {
@@ -105,10 +126,10 @@ async function hoofd() {
   }
   console.log(`Firebase-gebruiker: ${gebruiker.uid}`)
 
-  const [ideeen, fragmenten] = await Promise.all([
-    haalUitSupabase('idea'),
-    haalUitSupabase('fragment'),
-  ])
+  // Een voor een, niet gelijktijdig: parallelle verzoeken lokken de
+  // klokbotsing hierboven juist uit.
+  const ideeen = await haalUitSupabase('idea')
+  const fragmenten = await haalUitSupabase('fragment')
   console.log(`Gevonden in Supabase: ${ideeen.length} ideeën, ${fragmenten.length} fragmenten`)
 
   if (ideeen.length === 0) {
