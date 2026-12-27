@@ -650,7 +650,7 @@ h2 {
   font-size: 0.6rem;
   font-weight: 500;
   letter-spacing: 0.1em;
-  padding: 0.42rem 0.75rem;
+  padding: 0.42rem 0.6rem;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
