@@ -2,16 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import GroeiVeld from '../components/GroeiVeld'
 import TypeChips from '../components/TypeChips'
+import { useIdeeen } from '../context/IdeeenContext'
 import { useTaal } from '../context/TaalContext'
 import { STATUSSEN, typeCode } from '../lib/constanten'
 import { korteDatum, sindsdien, volledigeDatum } from '../lib/datum'
-import {
-  haalFragmenten,
-  haalIdee,
-  verwijderIdee,
-  voegFragmentToe,
-  werkIdeeBij,
-} from '../lib/ideeen'
 
 /** Archiveren is een statuswissel: 'kerkhof' valt buiten de gewone lijst. */
 const ARCHIEF = 'kerkhof'
@@ -21,6 +15,7 @@ export default function DetailPage() {
   const { id } = useParams()
   const navigeer = useNavigate()
   const { t, taal } = useTaal()
+  const bron = useIdeeen()
   const [idee, setIdee] = useState(null)
   const [fragmenten, setFragmenten] = useState([])
   const [bezig, setBezig] = useState(true)
@@ -37,7 +32,7 @@ export default function DetailPage() {
 
   const laden = useCallback(async () => {
     try {
-      const [gevonden, rijen] = await Promise.all([haalIdee(id), haalFragmenten(id)])
+      const [gevonden, rijen] = await Promise.all([bron.haalIdee(id), bron.haalFragmenten(id)])
       setIdee(gevonden)
       setFragmenten(rijen)
       setFout(null)
@@ -46,7 +41,7 @@ export default function DetailPage() {
     } finally {
       setBezig(false)
     }
-  }, [id])
+  }, [id, bron])
 
   useEffect(() => {
     laden()
@@ -57,7 +52,7 @@ export default function DetailPage() {
     if (!nieuw.trim() || bewaart) return
     setBewaart(true)
     try {
-      const fragment = await voegFragmentToe({ ideaId: id, inhoud: nieuw })
+      const fragment = await bron.voegFragmentToe({ ideaId: id, inhoud: nieuw })
       setFragmenten((vorige) => [...vorige, fragment])
       setNieuw('')
       setFout(null)
@@ -80,7 +75,7 @@ export default function DetailPage() {
     setBewaartIdee(true)
     setFout(null)
     try {
-      setIdee(await werkIdeeBij(id, velden))
+      setIdee(await bron.werkIdeeBij(id, velden))
       setMelding(bevestiging)
       setBewerkt(false)
     } catch (error) {
@@ -104,7 +99,7 @@ export default function DetailPage() {
     setBewaartIdee(true)
     setFout(null)
     try {
-      await verwijderIdee(id)
+      await bron.verwijderIdee(id)
       navigeer('/ideeen', { replace: true })
     } catch (error) {
       setFout(error.message)

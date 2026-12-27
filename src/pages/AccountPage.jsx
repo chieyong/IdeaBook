@@ -4,7 +4,7 @@ import { useTaal } from '../context/TaalContext'
 import { THEMAS, useThema } from '../context/ThemaContext'
 import { TALEN } from '../lib/teksten'
 
-export default function AccountPage() {
+export default function AccountPage({ onInloggen }) {
   const { gebruiker, logUit } = useAuth()
   const { t, taal, setTaal } = useTaal()
   const { thema, setThema } = useThema()
@@ -15,7 +15,7 @@ export default function AccountPage() {
         {t('account.terug')}
       </Link>
 
-      <h1 className="hero-titel hero-titel-klein">{gebruiker.email}</h1>
+      <h1 className="hero-titel hero-titel-klein">{gebruiker?.email ?? t('demo.kop')}</h1>
 
       <section className="sectie">
         <div className="sectie-kop">
@@ -58,8 +58,13 @@ export default function AccountPage() {
       </section>
 
       <section className="sectie">
-        <button className="knop knop-stil" type="button" onClick={logUit} style={{ width: '100%' }}>
-          {t('account.uitloggen')}
+        <button
+          className="knop knop-stil"
+          type="button"
+          onClick={gebruiker ? logUit : onInloggen}
+          style={{ width: '100%' }}
+        >
+          {gebruiker ? t('account.uitloggen') : t('demo.inloggen')}
         </button>
       </section>
     </>

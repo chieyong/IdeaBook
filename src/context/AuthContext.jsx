@@ -23,6 +23,26 @@ function onthoudEmail(email) {
   }
 }
 
+// Wie hier eerder inlogde heeft echte ideeën. Verloopt die sessie, dan hoort het
+// loginscherm te verschijnen en niet de demo, want daar wordt niets bewaard.
+const EERDER_SLEUTEL = 'sparkbook:eerder-ingelogd'
+
+export function wasEerderIngelogd() {
+  try {
+    return window.localStorage.getItem(EERDER_SLEUTEL) === '1'
+  } catch {
+    return false
+  }
+}
+
+function onthoudIngelogd() {
+  try {
+    window.localStorage.setItem(EERDER_SLEUTEL, '1')
+  } catch {
+    // Privemodus of geblokkeerde opslag: dan begint een volgend bezoek in de demo.
+  }
+}
+
 function neemEmail() {
   try {
     return window.localStorage.getItem(EMAIL_SLEUTEL)
@@ -49,6 +69,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!isGeconfigureerd) return
     return onAuthStateChanged(auth, (nieuweGebruiker) => {
+      if (nieuweGebruiker) onthoudIngelogd()
       setGebruiker(nieuweGebruiker)
       setBezig(false)
     })

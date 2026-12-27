@@ -18,6 +18,10 @@ React + Vite - Firebase (Firestore, Auth met e-maillink) - PWA - Netlify.
   haalt een idee uit de lijst zonder het kwijt te raken; verwijderen vraagt eerst.
 - **Inloggen met een e-maillink** — geen wachtwoord te onthouden. Lees wel
   *Inloggen en de webapp op je telefoon* hieronder; daar zit een addertje.
+- **Demo zonder inloggen** — wie niet is ingelogd ziet verzonnen ideeën om mee te
+  spelen. Die staan in `src/lib/demo.js`, alleen in het geheugen: de demo raakt
+  Firestore niet aan en herladen zet alles terug. Op een apparaat waar je eerder
+  inlogde verschijnt het loginscherm, zodat je niet per ongeluk in de demo vangt.
 - **Nederlands of Engels** — te wisselen met NL | EN in de merkbalk; de keuze
   blijft bewaard en zonder keuze volgt de app de taal van je apparaat.
 - **Aanloop** — een korte filmleader bij het openen: dradenkruis, veeg en aftelling.

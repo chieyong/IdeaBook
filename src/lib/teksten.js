@@ -96,6 +96,11 @@ const nl = {
   'login.bevestigEmail': 'Je opent de link op een ander apparaat. Vul je e-mailadres nog een keer in.',
   'login.bevestigKnop': 'Bevestig en log in',
   'login.geenWachtwoord': 'Geen wachtwoord nodig. Je krijgt een link in je mail.',
+  'login.demo': 'Bekijk de demo',
+
+  'demo.kop': 'Demo',
+  'demo.uitleg': 'Verzonnen ideeën. Probeer gerust, er wordt niets bewaard.',
+  'demo.inloggen': 'Inloggen',
 
 
   'instellen.kop1': 'Bijna',
@@ -203,6 +208,11 @@ const en = {
   'login.bevestigEmail': 'You opened the link on another device. Enter your email address once more.',
   'login.bevestigKnop': 'Confirm and sign in',
   'login.geenWachtwoord': 'No password needed. We email you a link.',
+  'login.demo': 'View the demo',
+
+  'demo.kop': 'Demo',
+  'demo.uitleg': 'Made-up ideas. Try anything, nothing is saved.',
+  'demo.inloggen': 'Log in',
 
 
   'instellen.kop1': 'Almost',

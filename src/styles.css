@@ -67,6 +67,10 @@
   --vonk: #c4521c;
   --vonk-zacht: #f4e3d3;
   --gevaar: #96271f;
+  --op-vonk: #ffffff;
+  --op-gevaar: #ffffff;
+  --paneel-melding: #ef7c3c;
+  --paneel-fout: #f0a59c;
 
   /* Typografie */
   --mono: 'Martian Mono', ui-monospace, 'SF Mono', 'Menlo', monospace;
@@ -267,6 +271,29 @@ h2 {
   color: var(--vonk);
 }
 
+/* Alleen in de demo: een regel onder de kop die zegt waar je naar kijkt. */
+.demobalk {
+  align-items: center;
+  color: var(--inkt-zacht);
+  display: flex;
+  font-size: 0.82rem;
+  gap: 1rem;
+  justify-content: space-between;
+  margin: 0 auto;
+  max-width: var(--max-breedte);
+  padding: 0 var(--ruimte);
+  width: 100%;
+}
+
+.demobalk strong {
+  color: var(--inkt);
+}
+
+.demobalk .knop-kaal {
+  color: var(--inkt);
+  flex-shrink: 0;
+}
+
 .kop {
   margin-bottom: 1.5rem;
 }
@@ -338,6 +365,10 @@ h2 {
   justify-content: flex-end;
   margin-top: 1.5rem;
   padding-top: 0.9rem;
+}
+
+.paneel-voet .taalknop {
+  margin-left: auto;
 }
 
 .paneel .taalknop button {

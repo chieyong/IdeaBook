@@ -11,6 +11,7 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import { auth, db } from './firebase'
+import { haalLinkUit, vereenvoudig } from './tekst'
 
 const IDEEEN = 'ideas'
 const FRAGMENTEN = 'fragments'
@@ -45,12 +46,6 @@ function tijd(waarde) {
 
 const nieuwsteEerst = (veld) => (a, b) => tijd(b[veld]) - tijd(a[veld])
 const oudsteEerst = (veld) => (a, b) => tijd(a[veld]) - tijd(b[veld])
-
-// Eerste URL in een tekst; zo blijft een geplakte link ook als link bruikbaar.
-const URL_PATROON = /https?:\/\/[^\s]+/i
-export function haalLinkUit(tekst) {
-  return tekst?.match(URL_PATROON)?.[0] ?? null
-}
 
 /**
  * Alle ideeën van de ingelogde gebruiker, nieuwste bovenaan.
@@ -127,13 +122,6 @@ export async function haalIdee(id) {
   if (!snapshot.exists()) return null
   return naarIdee(snapshot)
 }
-
-// Accenten weg en alles klein, zodat "film" ook "Filmpjé" vindt.
-const vereenvoudig = (tekst) =>
-  tekst
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
 
 export async function zoekIdeeen(term, limiet = 8) {
   const schoon = term.trim()

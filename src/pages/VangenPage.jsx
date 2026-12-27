@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import VangenKaart from '../components/VangenKaart'
 import IdeeKaart from '../components/IdeeKaart'
+import { useIdeeen } from '../context/IdeeenContext'
 import { useTaal } from '../context/TaalContext'
-import { haalInbox } from '../lib/ideeen'
 
 export default function VangenPage() {
   const { t } = useTaal()
+  const { haalInbox } = useIdeeen()
   const [inbox, setInbox] = useState([])
   const [bezig, setBezig] = useState(true)
   const [fout, setFout] = useState(null)
@@ -20,7 +21,7 @@ export default function VangenPage() {
     } finally {
       setBezig(false)
     }
-  }, [])
+  }, [haalInbox])
 
   useEffect(() => {
     laden()

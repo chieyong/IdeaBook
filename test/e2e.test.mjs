@@ -50,8 +50,52 @@ const wachtTotLeeg = () =>
     { timeout: 12000 },
   )
 
-console.log('\nInloggen met een e-maillink:')
+console.log('\nDemo zonder inloggen:')
+// Alles wat naar Firestore gaat telt mee; in de demo hoort dat nul te zijn.
+const naarFirestore = []
+page.on('request', (r) => /:8080\/|firestore\.googleapis/.test(r.url()) && naarFirestore.push(r.url()))
 await page.goto(APP, { waitUntil: 'domcontentloaded' })
+await proef('een bezoeker ziet meteen voorbeeldideeën', async () => {
+  await wachtTot(lijst(), 'Film van één minuut vanuit een tramraam', 'demo-inbox')
+  gelijk(await page.locator('.demobalk').isVisible(), true, 'demobalk')
+})
+await page.screenshot({ path: `${process.env.SCHERMMAP ?? '.'}/demo-vangen.png` })
+await proef('het label Vonk is leesbaar in de lichte weergave', async () => {
+  gelijk(await page.locator('.label-vonk').first().evaluate((el) => getComputedStyle(el).color), 'rgb(255, 255, 255)', 'letterkleur')
+})
+await proef('de voorbeelden volgen de taal', async () => {
+  await page.locator('.taalknop button').last().click()
+  await wachtTot(lijst(), 'One-minute film shot from a tram window', 'demo-inbox')
+  await page.locator('.taalknop button').first().click()
+  await wachtTot(lijst(), 'Film van één minuut', 'demo-inbox')
+})
+await proef('vangen, aanvullen, aanpassen en verwijderen werken', async () => {
+  await page.fill('[aria-label="Nieuw idee"]', 'Bezoekersidee')
+  await page.keyboard.press('Enter')
+  await wachtTot(lijst(), 'Bezoekersidee', 'demo-inbox')
+  await page.locator('.idee-kaart').filter({ hasText: 'Bezoekersidee' }).click()
+  await page.fill('[aria-label="Nieuw fragment"]', 'Los eindje')
+  await page.getByRole('button', { name: /Voeg toe/ }).click()
+  await wachtTot(tijdlijn(), 'Los eindje', 'demo-tijdlijn')
+  await page.getByRole('button', { name: /Bewerken/ }).click()
+  await page.fill('[aria-label="Titel"]', 'Bezoekersidee twee')
+  await page.getByRole('button', { name: /Bewaar/ }).click()
+  await wachtTot(page.locator('h1'), 'Bezoekersidee twee', 'nieuwe titel')
+  await page.getByRole('button', { name: 'Verwijderen' }).click()
+  await page.getByRole('button', { name: 'Ja, verwijder' }).click()
+  await wachtTot(lijst(), 'Film van één minuut', 'demo-lijst')
+  gelijk(await staatIn(lijst(), 'Bezoekersidee'), false, 'verwijderd')
+})
+await proef('een adres van een onbekend idee geeft niets prijs', async () => {
+  await page.goto(APP + '/idee/iets-van-een-ander', { waitUntil: 'domcontentloaded' })
+  await wachtTot(page.locator('.fout'), 'Dit idee bestaat niet meer', 'melding')
+})
+await proef('de demo praat nooit met de database', async () => {
+  gelijk(naarFirestore.length, 0, 'verzoeken naar Firestore')
+})
+
+console.log('\nInloggen met een e-maillink:')
+await page.getByRole('button', { name: 'Inloggen' }).click()
 await proef('loginscherm verschijnt', async () =>
   page.getByRole('button', { name: /inloglink/i }).waitFor({ timeout: 15000 }))
 await page.fill('input[type=email]', 'chieyong@voorbeeld.nl')
@@ -71,6 +115,12 @@ await proef('ingelogd en op het vangscherm', async () => {
 })
 await proef('de inloggegevens staan niet meer in de adresbalk', async () => {
   gelijk(page.url().includes('oobCode'), false, 'oobCode opgeruimd')
+})
+
+await proef('na het inloggen is er niets meer van de demo te zien', async () => {
+  await page.locator('.leeg').waitFor({ timeout: 12000 })
+  gelijk(await page.locator('.demobalk').count(), 0, 'demobalk')
+  gelijk(await page.locator('.idee-kaart').count(), 0, 'demo-ideeën')
 })
 
 console.log('\nVangen:')
@@ -208,6 +258,12 @@ await proef('uitloggen via de accountpagina', async () => {
   await page.goto(APP + '/account', { waitUntil: 'domcontentloaded' })
   await page.getByRole('button', { name: /Uitloggen/i }).click()
   await page.getByRole('button', { name: /inloglink/i }).waitFor({ timeout: 12000 })
+})
+await proef('daarna blijft het loginscherm staan, met de demo op verzoek', async () => {
+  await page.goto(APP, { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: 'Bekijk de demo' }).click()
+  await wachtTot(lijst(), 'Film van één minuut', 'demo-inbox')
+  gelijk(await staatIn(lijst(), 'App die je dromen'), false, 'eigen idee in de demo')
 })
 await proef('de taalschakelaar zet de app op Engels', async () => {
   await page.goto(APP, { waitUntil: 'domcontentloaded' })

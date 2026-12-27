@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import IdeeKaart from '../components/IdeeKaart'
+import { useIdeeen } from '../context/IdeeenContext'
 import { useTaal } from '../context/TaalContext'
 import { STATUSSEN, TYPES } from '../lib/constanten'
-import { haalIdeeen } from '../lib/ideeen'
 
 export default function LijstPage() {
   const { t } = useTaal()
+  const { haalIdeeen } = useIdeeen()
   const [type, setType] = useState('alle')
   const [status, setStatus] = useState('alle')
   const [ideeen, setIdeeen] = useState([])
@@ -26,7 +27,7 @@ export default function LijstPage() {
     return () => {
       actief = false
     }
-  }, [type, status])
+  }, [type, status, haalIdeeen])
 
   return (
     <>

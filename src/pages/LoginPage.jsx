@@ -3,7 +3,7 @@ import TaalKnop from '../components/TaalKnop'
 import { useAuth } from '../context/AuthContext'
 import { useTaal } from '../context/TaalContext'
 
-export default function LoginPage() {
+export default function LoginPage({ onDemo }) {
   const { stuurMagicLink, emailNodig, bevestigEmailVoorLink, linkFout } = useAuth()
   const { t } = useTaal()
   const [email, setEmail] = useState('')
@@ -85,6 +85,12 @@ export default function LoginPage() {
         {(fout || linkFout) && <p className="fout">{fout ?? linkFout}</p>}
 
         <div className="paneel-voet">
+          {/* Halverwege een inloglink hoort de demo niet in de weg te staan. */}
+          {!emailNodig && (
+            <button className="knop-kaal" type="button" onClick={onDemo}>
+              {t('login.demo')}
+            </button>
+          )}
           <TaalKnop />
         </div>
       </div>

@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import GroeiVeld from './GroeiVeld'
 import TypeChips from './TypeChips'
+import { useIdeeen } from '../context/IdeeenContext'
 import { useTaal } from '../context/TaalContext'
 import { typeCode } from '../lib/constanten'
-import { vangIdee, voegFragmentToe, zoekIdeeen } from '../lib/ideeen'
 
 /**
  * Het vanggedeelte. Om structuur wordt hier nooit gevraagd: een titel is
@@ -12,6 +12,7 @@ import { vangIdee, voegFragmentToe, zoekIdeeen } from '../lib/ideeen'
  */
 export default function VangenKaart({ onOpgeslagen }) {
   const { t } = useTaal()
+  const { vangIdee, voegFragmentToe, zoekIdeeen } = useIdeeen()
   const [modus, setModus] = useState('nieuw')
   const [tekst, setTekst] = useState('')
   const [zin, setZin] = useState('')
@@ -49,7 +50,7 @@ export default function VangenKaart({ onOpgeslagen }) {
       }
     }, 200)
     return () => clearTimeout(timer)
-  }, [zoekterm, isNieuw])
+  }, [zoekterm, isNieuw, zoekIdeeen])
 
   function leegmaken() {
     setTekst('')
