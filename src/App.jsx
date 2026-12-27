@@ -15,6 +15,7 @@ import InstellenPage from './pages/InstellenPage'
 import LijstPage from './pages/LijstPage'
 import LoginPage from './pages/LoginPage'
 import VangenPage from './pages/VangenPage'
+import VeldPage from './pages/VeldPage'
 
 /** Log je in terwijl er een demo-idee openstaat, dan bestaat dat daarna niet meer. */
 function Detail({ demo }) {
@@ -62,6 +63,7 @@ function Binnenkant() {
             <Routes>
               <Route path="/" element={<VangenPage />} />
               <Route path="/ideeen" element={<LijstPage />} />
+              <Route path="/veld" element={<VeldPage />} />
               <Route path="/idee/:id" element={<Detail demo={demo} />} />
               <Route path="/account" element={<AccountPage onInloggen={openLogin} />} />
               <Route path="*" element={<Navigate to="/" replace />} />

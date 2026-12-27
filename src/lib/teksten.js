@@ -12,6 +12,7 @@ export const LOCALES = { nl: 'nl-NL', en: 'en-GB' }
 const nl = {
   'nav.vangen': 'Vangen',
   'nav.ideeen': 'Ideeën',
+  'nav.veld': 'Veld',
   'algemeen.laden': 'Laden…',
   'algemeen.geduld': 'Even geduld…',
 
@@ -47,6 +48,18 @@ const nl = {
   'filter.alle': 'Alle',
   'filter.actief': 'Actief',
 
+  'veld.veld': 'Veld',
+  'veld.tijdlijn': 'Tijdlijn',
+  'veld.open': 'Open idee →',
+  'veld.sluit': 'Sluiten',
+  'veld.uitleg': 'Zo lees je het',
+  'veld.uitleg.knop': 'Knop: net gevangen',
+  'veld.uitleg.blad': 'Elk blad een fragment',
+  'veld.uitleg.vonk': 'Oranje hart: vonk',
+  'veld.uitleg.verkennen': 'Open hart: verkennen',
+  'veld.uitleg.geparkeerd': 'Lichte inkt: geparkeerd',
+  'veld.uitleg.gedaan': 'Cirkel: gedaan',
+
   'detail.bewerken': 'Bewerken',
   'detail.bewaar': '— Bewaar',
   'detail.bewaren': 'Bewaren…',
@@ -64,6 +77,7 @@ const nl = {
   'detail.teruggehaald': 'Teruggehaald',
   'detail.titelLeeg': 'Een idee heeft een titel nodig.',
   'detail.terug': '← Alle ideeën',
+  'detail.terugVeld': '← Veld',
   'detail.idee': 'Idee',
   'detail.status': 'Status',
   'detail.type': 'Type',
@@ -124,6 +138,7 @@ const nl = {
 const en = {
   'nav.vangen': 'Capture',
   'nav.ideeen': 'Ideas',
+  'nav.veld': 'Field',
   'algemeen.laden': 'Loading…',
   'algemeen.geduld': 'One moment…',
 
@@ -159,6 +174,18 @@ const en = {
   'filter.alle': 'All',
   'filter.actief': 'Active',
 
+  'veld.veld': 'Field',
+  'veld.tijdlijn': 'Timeline',
+  'veld.open': 'Open idea →',
+  'veld.sluit': 'Close',
+  'veld.uitleg': 'How to read it',
+  'veld.uitleg.knop': 'Bud: just caught',
+  'veld.uitleg.blad': 'Each petal a fragment',
+  'veld.uitleg.vonk': 'Orange heart: spark',
+  'veld.uitleg.verkennen': 'Open heart: exploring',
+  'veld.uitleg.geparkeerd': 'Light ink: parked',
+  'veld.uitleg.gedaan': 'Circle: done',
+
   'detail.bewerken': 'Edit',
   'detail.bewaar': '— Save',
   'detail.bewaren': 'Saving…',
@@ -176,6 +203,7 @@ const en = {
   'detail.teruggehaald': 'Restored',
   'detail.titelLeeg': 'An idea needs a title.',
   'detail.terug': '← All ideas',
+  'detail.terugVeld': '← Field',
   'detail.idee': 'Idea',
   'detail.status': 'Status',
   'detail.type': 'Type',

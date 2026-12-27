@@ -113,6 +113,15 @@ function maakDemo(taal) {
       )
     },
 
+    async haalVeld() {
+      return alle()
+        .filter((idee) => idee.status !== 'kerkhof')
+        .map((idee) => ({
+          ...idee,
+          fragmenten: vind(idee.id).fragmenten.map((f) => ({ ...f, inhoud: inTaal(f.inhoud) })),
+        }))
+    },
+
     async haalInbox(limiet = 12) {
       return alle()
         .filter((idee) => idee.status === 'vonk')

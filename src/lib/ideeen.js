@@ -112,6 +112,12 @@ export async function haalIdeeen({ type = 'alle', status = 'alle' } = {}) {
   )
 }
 
+/** Alle actieve ideeën met hun fragmenten erbij, voor de tekening van het veld. */
+export async function haalVeld() {
+  const ideeen = await haalIdeeen()
+  return Promise.all(ideeen.map(async (idee) => ({ ...idee, fragmenten: await haalFragmenten(idee.id) })))
+}
+
 export async function haalInbox(limiet = 12) {
   const ideeen = await alleIdeeen()
   return ideeen.filter((idee) => idee.status === 'vonk').sort(nieuwsteEerst('createdAt')).slice(0, limiet)

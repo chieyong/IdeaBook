@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import GroeiVeld from '../components/GroeiVeld'
 import TypeChips from '../components/TypeChips'
 import { useIdeeen } from '../context/IdeeenContext'
@@ -14,6 +14,8 @@ const TERUG_NAAR = 'verkennen'
 export default function DetailPage() {
   const { id } = useParams()
   const navigeer = useNavigate()
+  // Kwam je uit het veld, dan ga je daar ook weer naar terug.
+  const vanVeld = useLocation().state?.veld
   const { t, taal } = useTaal()
   const bron = useIdeeen()
   const [idee, setIdee] = useState(null)
@@ -115,8 +117,8 @@ export default function DetailPage() {
 
   return (
     <>
-      <Link to="/ideeen" className="terug">
-        {t('detail.terug')}
+      <Link to={vanVeld === undefined ? '/ideeen' : `/veld${vanVeld}`} className="terug">
+        {t(vanVeld === undefined ? 'detail.terug' : 'detail.terugVeld')}
       </Link>
 
       <header className="hero">

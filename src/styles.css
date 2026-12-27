@@ -1005,6 +1005,301 @@ h2 {
   background: var(--rand-zacht);
 }
 
+/* --------------------------------------------------------------- veld --- */
+
+.alleen-voorlezen {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.veld-knoppen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin-bottom: 0.5rem;
+}
+
+/* De soorten zijn filter en legenda tegelijk. */
+.veld-soorten {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.veld-soorten button {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--inkt-zacht);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--mono);
+  font-size: 0.56rem;
+  font-stretch: 87.5%;
+  font-weight: 500;
+  gap: 0.15rem;
+  letter-spacing: 0.06em;
+  padding: 0.2rem 0 0.4rem;
+  text-transform: uppercase;
+}
+
+.veld-soorten button[aria-pressed='true'] {
+  border-bottom-color: var(--vonk);
+  color: var(--inkt);
+}
+
+.veld-soorten button:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.veld-aantal {
+  color: var(--inkt-flauw);
+}
+
+.veld-doek {
+  position: relative;
+}
+
+.veld-grond {
+  display: block;
+  left: 0;
+  position: absolute;
+  top: 0;
+}
+
+/* De stengels groeien vanuit het midden, of langs de rank naar beneden. Het
+   eindbeeld is de gewone toestand, dus zonder animatie staat alles er meteen. */
+.groei-rond {
+  animation: groei-rond 1.5s ease-out;
+}
+
+.groei-neer {
+  animation: groei-neer 1.5s ease-out;
+}
+
+@keyframes groei-rond {
+  from {
+    clip-path: circle(0 at var(--cx) var(--cy));
+  }
+  to {
+    clip-path: circle(100% at var(--cx) var(--cy));
+  }
+}
+
+@keyframes groei-neer {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes bloei {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+
+@keyframes opkomen {
+  from {
+    opacity: 0;
+  }
+}
+
+.veld-totaal {
+  font-family: var(--mono);
+  font-size: 1.4rem;
+  font-stretch: 82%;
+  font-weight: 600;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.veld-maand {
+  background: var(--papier);
+  color: var(--inkt-zacht);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  font-stretch: 87.5%;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  padding: 0.3rem 0.6rem;
+  position: absolute;
+  text-transform: uppercase;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+
+/* Het ronde raakvlak; de tekening en de naam hangen aan het midden. */
+.veld-plant {
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  height: calc(var(--raak) * 2);
+  margin: calc(var(--raak) * -1) 0 0 calc(var(--raak) * -1);
+  padding: 0;
+  position: absolute;
+  width: calc(var(--raak) * 2);
+}
+
+.veld-plant[aria-expanded='true'] {
+  outline: 2px solid var(--vonk);
+  outline-offset: 2px;
+}
+
+.veld-plant canvas {
+  animation: bloei 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) var(--wacht) backwards;
+  left: 50%;
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.veld-naam {
+  animation: opkomen 0.4s ease-out calc(var(--wacht) + 0.3s) backwards;
+  color: var(--inkt-zacht);
+  font-family: var(--grotesk);
+  font-size: 0.72rem;
+  line-height: 1.15;
+  position: absolute;
+}
+
+.veld-naam > span {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  display: -webkit-box;
+  overflow: hidden;
+}
+
+.veld-naam-onder {
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.veld-naam-boven {
+  text-align: center;
+  transform: translate(-50%, -100%);
+}
+
+.veld-naam-links {
+  text-align: right;
+  transform: translate(-100%, -50%);
+}
+
+.veld-naam-rechts {
+  text-align: left;
+  transform: translateY(-50%);
+}
+
+.veld-naam-links > span,
+.veld-naam-rechts > span {
+  -webkit-line-clamp: 3;
+}
+
+.veld-uitleg {
+  display: grid;
+  gap: 1rem 0.75rem;
+  grid-template-columns: repeat(3, 1fr);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.veld-uitleg li {
+  align-items: center;
+  color: var(--inkt-zacht);
+  display: grid;
+  font-size: 0.76rem;
+  gap: 0.35rem;
+  grid-template-rows: 46px auto;
+  justify-items: center;
+  line-height: 1.25;
+  text-align: center;
+}
+
+/* Kaartje boven de balk, zodat het veld eromheen zichtbaar blijft. */
+.veld-kaart {
+  align-items: start;
+  background: var(--kaart-hoog);
+  border: 1px solid var(--rand);
+  border-radius: 18px;
+  bottom: calc(4.6rem + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: 64px 1fr auto;
+  left: 0;
+  margin: 0 auto;
+  max-width: calc(var(--max-breedte) - 2 * var(--ruimte));
+  padding: 0.9rem 1rem;
+  position: fixed;
+  right: 0;
+  width: calc(100% - 2 * var(--ruimte));
+  z-index: 19;
+}
+
+.veld-kaart > canvas {
+  justify-self: center;
+}
+
+.veld-kaart h2 {
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  font-stretch: 85%;
+  letter-spacing: -0.035em;
+  line-height: 1.24;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+
+.veld-kaart .idee-meta {
+  margin-bottom: 0;
+}
+
+.veld-kaart-tekst {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--inkt-zacht);
+  display: -webkit-box;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  margin: 0.5rem 0 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.veld-kaart .knop-kaal {
+  color: var(--vonk);
+  display: inline-block;
+  margin-top: 0.5rem;
+}
+
+.veld-sluit {
+  background: transparent;
+  border: 0;
+  color: var(--inkt-zacht);
+  cursor: pointer;
+  font-size: 1.3rem;
+  line-height: 1;
+  margin: -0.5rem -0.6rem 0 0;
+  padding: 0.6rem;
+}
+
 /* --------------------------------------------------------------- balk ---- */
 
 /* Zwevende capsule onderin, als de bedieningsbalk van een apparaat. */

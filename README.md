@@ -13,6 +13,9 @@ React + Vite - Firebase (Firestore, Auth met e-maillink) - PWA - Firebase Hostin
 - **Toevoegen aan bestaand idee** — zoek op titel en je tekst wordt een fragment op dat idee.
 - **Inbox** — alles wat je vangt krijgt status `vonk` en verschijnt op het startscherm.
 - **Overzicht** — alle ideeën, te filteren op type en status.
+- **Veld** — al je ideeën als inktplanten, met het penseel van Kizashi. Elk type
+  heeft zijn eigen blad, elk blad is een fragment, het hart toont de status. Ook
+  als tijdlijn per maand. `penseel.js` tekent, `veld.js` bepaalt de plek.
 - **Detailpagina** — tijdlijn van losse fragmenten, met een veld om er een bij te zetten.
 - **Aanpassen, archiveren, verwijderen** — titel, type en status wijzigen; archiveren
   haalt een idee uit de lijst zonder het kwijt te raken; verwijderen vraagt eerst.
@@ -132,8 +135,8 @@ de tijdlijn in een echte browser, met de regels actief.
 src/
   components/   VangenKaart, IdeeKaart, TypeChips, Balk, GroeiVeld, Leader, TaalKnop
   context/      AuthContext (inloggen met een e-maillink), TaalContext, ThemaContext
-  lib/          firebase-client, datatoegang (ideeen.js), constanten, datumopmaak, teksten
-  pages/        Vangen, Lijst, Detail, Login, Account, Instellen
+  lib/          firebase-client, datatoegang (ideeen.js), penseel, veld, constanten, datum, teksten
+  pages/        Vangen, Lijst, Veld, Detail, Login, Account, Instellen
 test/           beveiligingsregels, end-to-end, migratie
 firestore.rules         wie wat mag, en wat een geldig idee is
 firestore.indexes.json  de samengestelde indexen

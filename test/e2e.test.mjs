@@ -86,6 +86,29 @@ await proef('vangen, aanvullen, aanpassen en verwijderen werken', async () => {
   await wachtTot(lijst(), 'Film van één minuut', 'demo-lijst')
   gelijk(await staatIn(lijst(), 'Bezoekersidee'), false, 'verwijderd')
 })
+await proef('het veld tekent elk idee, en een tik opent het', async () => {
+  await page.locator('.balk a').last().click()
+  await page.locator('.veld-plant').first().waitFor({ timeout: 12000 })
+  gelijk(await page.locator('.veld-plant').count(), 6, 'planten')
+  // Een echte klik op het raakvlak: zo merken we ook als er iets overheen ligt.
+  const plek = await page.getByRole('button', { name: /^Buurtkaart van goede bankjes/ }).evaluate((el) => {
+    el.scrollIntoView({ block: 'center' })
+    const { left, top, width, height } = el.getBoundingClientRect()
+    return { left: left + width / 2, top: top + height / 2 }
+  })
+  await page.mouse.click(plek.left, plek.top)
+  await wachtTot(page.locator('.veld-kaart'), 'Zon, schaduw of uitzicht?', 'kaartje')
+  await page.locator('.veld-kaart a').click()
+  await wachtTot(page.locator('h1'), 'Buurtkaart van goede bankjes', 'detail')
+})
+await proef('terug naar het veld, met filter en tijdlijn', async () => {
+  await page.locator('.terug').click()
+  await page.locator('.veld-soorten button').first().click()
+  await page.waitForFunction(() => document.querySelectorAll('.veld-plant').length === 2, null, { timeout: 12000 })
+  await page.locator('.veld-knoppen .chip').last().click()
+  await page.locator('.veld-maand').first().waitFor({ timeout: 12000 })
+  gelijk(await page.locator('.veld-plant').count(), 2, 'planten op de tijdlijn')
+})
 await proef('een adres van een onbekend idee geeft niets prijs', async () => {
   await page.goto(APP + '/idee/iets-van-een-ander', { waitUntil: 'domcontentloaded' })
   await wachtTot(page.locator('.fout'), 'Dit idee bestaat niet meer', 'melding')
@@ -258,6 +281,14 @@ await proef('idee zonder tijdstempel blijft zichtbaar', async () => {
   if (!antwoord.ok) throw new Error('kon testdocument niet schrijven: ' + antwoord.status)
   await page.goto(APP + '/ideeen', { waitUntil: 'domcontentloaded' })
   await wachtTot(lijst(), 'Oud idee zonder tijdstempel', 'lijst')
+})
+
+await proef('het veld toont de eigen ideeën, ook zonder tijdstempel', async () => {
+  await page.goto(APP + '/veld?als=tijdlijn', { waitUntil: 'domcontentloaded' })
+  await page.locator('.veld-plant').first().waitFor({ timeout: 12000 })
+  gelijk(await page.getByRole('button', { name: /^Oud idee zonder tijdstempel/ }).count(), 1, 'plant zonder tijdstempel')
+  await page.getByRole('button', { name: /^App die je dromen ondertitelt/ }).evaluate((el) => el.click())
+  gelijk((await page.locator('.veld-kaart-tekst').innerText()).length > 0, true, 'fragment op het kaartje')
 })
 
 console.log('\nAfsluiten:')

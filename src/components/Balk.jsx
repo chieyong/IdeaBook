@@ -18,6 +18,10 @@ export default function Balk() {
           <span className="balk-icoon" aria-hidden="true" />
           {t('nav.ideeen')}
         </NavLink>
+        <NavLink to="/veld" className={klasse}>
+          <span className="balk-icoon" aria-hidden="true" />
+          {t('nav.veld')}
+        </NavLink>
       </div>
     </nav>
   )
