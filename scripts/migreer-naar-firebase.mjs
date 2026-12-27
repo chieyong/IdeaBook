@@ -15,7 +15,7 @@
  * sb_secret_, in het oude heette hij service_role. Allebei werken hier. Neem
  * niet de publishable key: die respecteert Row Level Security en levert dus
  * niets op. Deze sleutel hoort nergens in de frontend thuis, maar hier wel: dit
- * draait eenmalig op je eigen machine. Zet hem niet in .env en niet bij Netlify.
+ * draait eenmalig op je eigen machine. Zet hem niet in .env.
  */
 import { readFileSync } from 'node:fs'
 
