@@ -106,7 +106,6 @@ const nl = {
   'instellen.kop1': 'Bijna',
   'instellen.kop2': 'klaar',
   'instellen.uitleg': 'SparkBook mist de verbinding met Firebase. Zet dit in je .env:',
-  'instellen.netlify': 'Netlify needs the same values under Environment variables.',
 
   'type.app': 'App',
   'type.film': 'Verhaal',
@@ -219,7 +218,6 @@ const en = {
   'instellen.kop1': 'Almost',
   'instellen.kop2': 'there',
   'instellen.uitleg': 'SparkBook has no Supabase connection yet. Put this in your .env:',
-  'instellen.netlify': 'Netlify needs the same values under Environment variables.',
 
   'type.app': 'App',
   'type.film': 'Story',

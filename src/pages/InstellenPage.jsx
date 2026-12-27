@@ -25,7 +25,6 @@ export default function InstellenPage() {
             VITE_FIREBASE_APP_ID=…
           </code>
         </pre>
-        <p className="uitleg">{t('instellen.netlify')}</p>
 
         <div className="paneel-voet">
           <TaalKnop />

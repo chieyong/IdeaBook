@@ -32,7 +32,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api/],
+        // /__/ is van Firebase zelf; daar loopt onder meer de inloglink langs.
+        navigateFallbackDenylist: [/^\/api/, /^\/__\//],
         // Firestore regelt zijn eigen offline-opslag en synchronisatie; de
         // service worker moet daar met zijn handen vanaf blijven.
         runtimeCaching: [

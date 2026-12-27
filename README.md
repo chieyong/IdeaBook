@@ -4,7 +4,7 @@ Een persoonlijke app om ideeen vast te leggen: app-ideeen, korte films,
 projectjes. Het uitgangspunt: **vangen moet binnen vijf seconden kunnen, ordenen
 komt later.** Bij het invoeren vraagt de app nooit om structuur.
 
-React + Vite - Firebase (Firestore, Auth met e-maillink) - PWA - Netlify.
+React + Vite - Firebase (Firestore, Auth met e-maillink) - PWA - Firebase Hosting.
 
 ## Wat er nu in zit (fase 1)
 
@@ -58,7 +58,7 @@ Het project is `sparkbook-71d25`; dat staat in `.firebaserc`.
    en daarbinnen ook **Email link (passwordless sign-in)**. Die tweede schakelaar
    wordt makkelijk vergeten; zonder dat doet de inloglink niets.
 4. **Toegestane domeinen** — *Authentication - Settings - Authorized domains*.
-   `localhost` staat er standaard; zet je Netlify-domein erbij. Elk adres waarop
+   `localhost` staat er standaard; zet `sparkbook.vizcraft.nl` erbij. Elk adres waarop
    de app draait moet hier staan, anders weigert Firebase de inloglink.
 5. **Regels en indexen publiceren:**
 
@@ -74,16 +74,15 @@ Het project is `sparkbook-71d25`; dat staat in `.firebaserc`.
    Liever zonder terminal? Plak de inhoud van `firestore.rules` in de regeleditor
    in de console en klik *Publish*. Dat levert hetzelfde op.
 
-## Wat je in Netlify instelt
+## Live zetten
 
-Build command en publish directory staan in `netlify.toml`. Zet bij
-*Site configuration - Environment variables* dezelfde zes variabelen als in je
-`.env`; die worden tijdens de build ingebakken, dus na een wijziging moet je
-opnieuw deployen. Controleer onder *Build & deploy - Continuous deployment* ook
-welke branch gedeployd wordt.
+Een push naar `main` bouwt de app en zet hem op Firebase Hosting, via
+`.github/workflows/deploy.yml`. Een pull request krijgt een eigen preview-adres.
+De workflow gebruikt het GitHub-secret `FIREBASE_SERVICE_ACCOUNT`; de zes
+configuratiewaarden voor de build staan in `.env.production`.
 
-Vergeet daarna niet je Netlify-domein toe te voegen bij de toegestane domeinen in
-Firebase, anders werkt het inloggen daar niet.
+De workflow zet alleen de site live. Wijzig je `firestore.rules`, publiceer die
+dan apart (zie stap 5 hierboven), en doe dat voordat de app live gaat.
 
 ## Je ideeen uit Supabase overzetten
 
@@ -106,7 +105,7 @@ De Supabase-sleutel is de **secret key** (`sb_secret_...`) onder *Project
 Settings - API Keys*; in het oude sleutelsysteem heette die `service_role`. Niet
 de publishable key: die respecteert Row Level Security en levert dus niets op.
 Beide sleutels horen alleen in dit lokale script:
-niet in `.env`, niet bij Netlify, nooit in de frontend. Ze staan in `.gitignore`.
+niet in `.env`, nooit in de frontend. Ze staan in `.gitignore`.
 
 Het script houdt de Supabase-id's aan als Firestore-id's, dus je kunt het opnieuw
 draaien zonder dubbele ideeen te krijgen.
@@ -138,7 +137,7 @@ src/
 test/           beveiligingsregels, end-to-end, migratie
 firestore.rules         wie wat mag, en wat een geldig idee is
 firestore.indexes.json  de samengestelde indexen
-firebase.json           emulators en de verwijzing naar de regels
+firebase.json           hosting, emulators en de verwijzing naar de regels
 .firebaserc             het project waar deployen naartoe gaat
 supabase/
   migrations/   het oude Postgres-schema, als naslag bij de migratie
