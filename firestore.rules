@@ -18,8 +18,9 @@ service cloud.firestore {
       return ingelogd() && request.auth.uid == userId;
     }
 
+    // 'film' heet in de app Verhaal en 'project' heet Ding; de waarden bleven.
     function geldigType(type) {
-      return type in ['app', 'film', 'project', 'overig'];
+      return type in ['app', 'film', 'beeld', 'project', 'overig'];
     }
 
     function geldigeStatus(status) {

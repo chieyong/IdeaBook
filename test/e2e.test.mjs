@@ -138,7 +138,7 @@ await proef('type valt daarna terug op overig', async () => {
 await proef('Enter bewaart ook na het kiezen van een type', async () => {
   // Dit faalde eerder: de focus bleef op de chip-knop staan.
   await page.fill('[aria-label="Nieuw idee"]', 'Korte film over een verhuizende vuurtoren')
-  await page.getByRole('button', { name: 'Film', exact: true }).click()
+  await page.getByRole('button', { name: 'Verhaal', exact: true }).click()
   await page.keyboard.press('Enter')
   await wachtTot(lijst(), 'Korte film over een verhuizende vuurtoren', 'inbox')
   await wachtTotLeeg()
@@ -166,14 +166,14 @@ await proef('lijst toont beide ideeën', async () => {
   gelijk(await staatIn(lijst(), 'Korte film over een verhuizende vuurtoren'), true, 'film staat er ook')
   gelijk(await page.locator('.idee-kaart').count(), 2, 'aantal kaarten')
 })
-await proef('filteren op film laat alleen de film over', async () => {
-  await page.getByRole('button', { name: 'Film', exact: true }).click()
+await proef('filteren op verhaal laat alleen de film over', async () => {
+  await page.getByRole('button', { name: 'Verhaal', exact: true }).click()
   await page.waitForFunction(() => document.querySelectorAll('.idee-kaart').length === 1, null, { timeout: 12000 })
   gelijk(await staatIn(lijst(), 'Korte film over een verhuizende vuurtoren'), true, 'de film')
   gelijk(await staatIn(lijst(), 'App die je dromen'), false, 'de app niet')
 })
-await proef('filteren op project laat niets over', async () => {
-  await page.getByRole('button', { name: 'Project', exact: true }).click()
+await proef('filteren op ding laat niets over', async () => {
+  await page.getByRole('button', { name: 'Ding', exact: true }).click()
   await page.locator('.leeg').waitFor({ timeout: 12000 })
 })
 
@@ -198,14 +198,14 @@ await proef('fragment toevoegen vanaf de detailpagina', async () => {
 await page.screenshot({ path: `${process.env.SCHERMMAP ?? '.'}/firebase-detail.png`, fullPage: true })
 
 console.log('\nEen idee aanpassen:')
-await proef('type wijzigen van app naar project', async () => {
+await proef('type wijzigen van app naar ding', async () => {
   await page.getByRole('button', { name: /Bewerken/ }).click()
-  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await page.getByRole('button', { name: 'Ding', exact: true }).click()
   await page.getByRole('button', { name: /Bewaar/ }).click()
   await page.locator('.melding').first().waitFor({ timeout: 12000 })
-  // De kop toont de typecode; PRJ hoort er nu te staan in plaats van APP.
+  // De kop toont de typecode; DNG hoort er nu te staan in plaats van APP.
   await page.waitForFunction(
-    () => document.querySelector('main')?.innerText.includes('PRJ'),
+    () => document.querySelector('main')?.innerText.includes('DNG'),
     null,
     { timeout: 12000 },
   )
@@ -213,14 +213,25 @@ await proef('type wijzigen van app naar project', async () => {
 await proef('de wijziging staat er na herladen nog steeds', async () => {
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.waitForFunction(
-    () => document.querySelector('main')?.innerText.includes('PRJ'),
+    () => document.querySelector('main')?.innerText.includes('DNG'),
     null,
     { timeout: 12000 },
   )
 })
 await proef('en het filter op de lijst volgt mee', async () => {
   await page.goto(APP + '/ideeen', { waitUntil: 'domcontentloaded' })
-  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await page.getByRole('button', { name: 'Ding', exact: true }).click()
+  await wachtTot(lijst(), 'App die je dromen ondertitelt', 'lijst')
+})
+
+await proef('type wijzigen naar beeld wordt bewaard', async () => {
+  await page.locator('.idee-kaart').filter({ hasText: 'dromen' }).click()
+  await page.getByRole('button', { name: /Bewerken/ }).click()
+  await page.getByRole('button', { name: 'Beeld', exact: true }).click()
+  await page.getByRole('button', { name: /Bewaar/ }).click()
+  await page.locator('.melding').first().waitFor({ timeout: 12000 })
+  await page.goto(APP + '/ideeen', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: 'Beeld', exact: true }).click()
   await wachtTot(lijst(), 'App die je dromen ondertitelt', 'lijst')
 })
 

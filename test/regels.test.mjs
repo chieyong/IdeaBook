@@ -67,6 +67,10 @@ await proef('niet ingelogd schrijven mag NIET', () =>
   assertFails(setDoc(doc(anoniem, 'ideas/a3'), geldigIdee('ik'))))
 
 console.log('\nValidatie (verving de CHECK-constraints):')
+for (const type of ['app', 'film', 'beeld', 'project', 'overig']) {
+  await proef(`type ${type} mag wel`, () =>
+    assertSucceeds(setDoc(doc(ik, `ideas/type-${type}`), { ...geldigIdee(), type })))
+}
 await proef('onbekend type mag NIET', () =>
   assertFails(setDoc(doc(ik, 'ideas/b1'), { ...geldigIdee(), type: 'podcast' })))
 await proef('onbekende status mag NIET', () =>

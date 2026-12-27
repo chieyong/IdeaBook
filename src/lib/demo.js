@@ -38,7 +38,7 @@ const VOORBEELDEN = [
   },
   {
     titel: { nl: 'Recepten getekend als metrolijnen', en: 'Recipe cards drawn as metro lines' },
-    type: 'project',
+    type: 'beeld',
     status: 'vonk',
     dagen: 5,
     fragmenten: [{ nl: 'Overstappen bij de ui.', en: 'Change trains at the onion.' }],

@@ -9,7 +9,7 @@ React + Vite - Firebase (Firestore, Auth met e-maillink) - PWA - Netlify.
 ## Wat er nu in zit (fase 1)
 
 - **Vangen** — één veld voor je idee, optioneel één zin erbij. Enter bewaart meteen.
-- **Type met één tik** — App, Film, Project of Overig; standaard is `overig`.
+- **Type met één tik** — App, Verhaal, Beeld, Ding of Overig; standaard is `overig`.
 - **Toevoegen aan bestaand idee** — zoek op titel en je tekst wordt een fragment op dat idee.
 - **Inbox** — alles wat je vangt krijgt status `vonk` en verschijnt op het startscherm.
 - **Overzicht** — alle ideeën, te filteren op type en status.
@@ -220,7 +220,8 @@ als `vangen.inbox`. Componenten halen hem op met `t('sleutel')` uit
 - `document.documentElement.lang` volgt mee, en datums ook: `datum.js` maakt zijn
   `Intl`-formatters per taal (`nl-NL` en `en-GB`).
 - Statussen en types staan als waarde in de database (`vonk`, `app`) en krijgen
-  hun label uit de vertaaltabel. De opgeslagen waarden veranderen dus nooit mee.
+  hun label uit de vertaaltabel. De opgeslagen waarden veranderen dus nooit mee:
+  Verhaal staat als `film` in de database en Ding als `project`.
 
 Een derde taal toevoegen is: een blok bijzetten in `teksten.js`, de code in
 `TALEN` en `LOCALES` zetten, klaar.

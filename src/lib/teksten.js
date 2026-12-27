@@ -109,8 +109,9 @@ const nl = {
   'instellen.netlify': 'Netlify needs the same values under Environment variables.',
 
   'type.app': 'App',
-  'type.film': 'Film',
-  'type.project': 'Project',
+  'type.film': 'Verhaal',
+  'type.beeld': 'Beeld',
+  'type.project': 'Ding',
   'type.overig': 'Overig',
 
   'status.vonk': 'Vonk',
@@ -221,8 +222,9 @@ const en = {
   'instellen.netlify': 'Netlify needs the same values under Environment variables.',
 
   'type.app': 'App',
-  'type.film': 'Film',
-  'type.project': 'Project',
+  'type.film': 'Story',
+  'type.beeld': 'Visual',
+  'type.project': 'Thing',
   'type.overig': 'Other',
 
   'status.vonk': 'Spark',
