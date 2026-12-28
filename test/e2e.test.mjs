@@ -301,6 +301,27 @@ await proef('uitloggen via de accountpagina', async () => {
   await page.getByRole('button', { name: /Uitloggen/i }).click()
   await page.getByRole('button', { name: /inloglink/i }).waitFor({ timeout: 12000 })
 })
+// Het Google-venster zelf heeft echt internet nodig; hier proeven we wat voor de
+// ideeën telt: hetzelfde adres via Google moet hetzelfde account opleveren.
+await proef('Google op hetzelfde adres is hetzelfde account', async () => {
+  await page.screenshot({ path: `${process.env.SCHERMMAP ?? '.'}/login.png` })
+  gelijk(await page.getByRole('button', { name: 'Inloggen met Google' }).isVisible(), true, 'Google-knop')
+  const vraag = async (pad, inhoud) => (await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/${pad}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+    body: JSON.stringify(inhoud),
+  })).json()
+  const eerst = (await vraag(`projects/${PROJECT}/accounts:query`, {})).userInfo
+  const idToken = JSON.stringify({ sub: 'google-1', email: 'chieyong@voorbeeld.nl', email_verified: true })
+  const google = await vraag('accounts:signInWithIdp?key=fake-api-key', {
+    postBody: `id_token=${encodeURIComponent(idToken)}&providerId=google.com`,
+    requestUri: 'http://localhost',
+    returnSecureToken: true,
+    returnIdpCredential: true,
+  })
+  gelijk(eerst.length, 1, 'aantal accounts vooraf')
+  gelijk(google.localId, eerst[0].localId, 'account-id')
+})
 await proef('daarna blijft het loginscherm staan, met de demo op verzoek', async () => {
   await page.goto(APP, { waitUntil: 'domcontentloaded' })
   await page.getByRole('button', { name: 'Bekijk de demo' }).click()

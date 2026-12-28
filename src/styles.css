@@ -696,6 +696,26 @@ h2 {
   color: var(--inkt-zacht);
 }
 
+/* Googles huisregels: wit vlak, logo in kleur. */
+.paneel .knop.knop-google {
+  align-items: center;
+  background: #fff;
+  border-color: #747775;
+  color: #1f1f1f;
+  display: flex;
+  gap: 0.7rem;
+  justify-content: center;
+  margin-top: 1.75rem;
+  width: 100%;
+}
+
+.of {
+  color: var(--diep-zacht);
+  font-size: 0.8rem;
+  margin: 1rem 0;
+  text-align: center;
+}
+
 /* De ronde knop uit het ontwerp: een cirkel met een streepje ervoor. */
 .knop-rond {
   align-items: center;

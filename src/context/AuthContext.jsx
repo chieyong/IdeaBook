@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import {
+  GoogleAuthProvider,
   isSignInWithEmailLink,
   onAuthStateChanged,
   sendSignInLinkToEmail,
   signInWithEmailLink,
+  signInWithPopup,
   signOut,
 } from 'firebase/auth'
 import { auth, isGeconfigureerd } from '../lib/firebase'
@@ -119,6 +121,15 @@ export function AuthProvider({ children }) {
         })
       },
       bevestigEmailVoorLink: voltooiInlog,
+      // Zelfde e-mailadres als de inloglink betekent hetzelfde account: Firebase
+      // koppelt ze zelf, dus de ideeën blijven staan. Een pop-up en geen redirect,
+      // want authDomain is een ander domein en dan verliezen browsers de sessie.
+      async logInMetGoogle() {
+        const provider = new GoogleAuthProvider()
+        // Altijd laten kiezen: met een ander adres kom je in een leeg account.
+        provider.setCustomParameters({ prompt: 'select_account' })
+        await signInWithPopup(auth, provider)
+      },
       logUit: () => signOut(auth),
     }),
     [gebruiker, bezig, voltooitLink, linkFout, emailNodig],

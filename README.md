@@ -59,7 +59,8 @@ Het project is `sparkbook-71d25`; dat staat in `.firebaserc`.
    productiemodus. De locatie kun je later niet meer wijzigen.
 3. **Auth aanzetten** — *Build - Authentication - Sign-in method - Email/Password*,
    en daarbinnen ook **Email link (passwordless sign-in)**. Die tweede schakelaar
-   wordt makkelijk vergeten; zonder dat doet de inloglink niets.
+   wordt makkelijk vergeten; zonder dat doet de inloglink niets. Zet ook **Google**
+   aan, voor de knop *Inloggen met Google*.
 4. **Toegestane domeinen** — *Authentication - Settings - Authorized domains*.
    `localhost` staat er standaard; zet `sparkbook.vizcraft.nl` erbij. Elk adres waarop
    de app draait moet hier staan, anders weigert Firebase de inloglink.
